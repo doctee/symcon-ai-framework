@@ -118,6 +118,9 @@ function AC_GetAggregatedValues(int $a, int $id, int $level, int $from, int $to,
 {
     ++$GLOBALS['archiveReads'];
     check($to - $from < 48 * 3600 && $limit <= 49, 'Bounded hourly read');
+    if (isset($GLOBALS['hourFixtures'][$id])) {
+        return array_values(array_filter($GLOBALS['hourFixtures'][$id], static fn(array $r): bool => $r['TimeStamp'] >= $from && $r['TimeStamp'] <= $to));
+    }
     $rows = [];
     for ($t = $from; $t <= $to; $t += 3600) {
         $rows[] = ['TimeStamp' => $t, 'Duration' => 3600, 'Avg' => $id === 13 || $id === 14 ? 2.0 : 12.0];

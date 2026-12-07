@@ -15,8 +15,8 @@
     "pullRequest": {
       "repository": "doctee/saef-storage-heater",
       "base": "main",
-      "title": "feat: compare second-night charge history",
-      "body": "Store a pre-phase and a measured-history second-night comparison alongside the preferred fan estimate. Daily 21:45 forecasts, thermal simulations and heating control are unchanged.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
+      "title": "feat: accept filtered heating power in watts",
+      "body": "Normalize hourly and raw archive power to kW and freeze the input unit with each new observation. Existing records default to kW.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
       "integrationConfirmation": "merge-doctee-saef-storage-heater-pr"
     }
   },

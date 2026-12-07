@@ -163,3 +163,5 @@ $comparison = $secondRecords()[0];
 check(isset($comparison['nightActual']['2026-11-11']['errors']['beforePhase'], $comparison['nightActual']['2026-11-11']['errors']['afterFirstNight']), 'Both comparisons settle against the same complete measured second night');
 check(!isset($records()[0]['secondNightSnapshots']) && $commands === 0, 'Preferred series and controls are isolated');
 echo $checks . " assertions including second-night observation passed\n";
+
+require __DIR__ . '/power-units.php';

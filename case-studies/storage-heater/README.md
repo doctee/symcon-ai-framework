@@ -48,7 +48,10 @@ Das Modul startet **deaktiviert**. `BindingsJSON` enthält explizite positive ID
 `archive`, `weather`, `energy`, `power`, `outside`, `gallery`, `sofa`, `fan`, `enabled`,
 `reduced`; optional `presence` und `auxiliary`. Unbekannte Schlüssel, fehlende IDs,
 Root-ID, falsche Variablentypen und eigene Ausgangsvariablen als Quellen werden abgewiesen.
-Es gibt keine vorgegebenen privaten IDs und keinen Root-Platzhalter.
+Die Leistungseinheit wird separat als `PowerUnit` (`kW` oder `W`) konfiguriert.
+Neue Beobachtungen speichern die Einheit mit der Quelle. Ältere Datensätze ohne
+Einheitenangabe verwenden kW. Das Leistungsarchiv eines offenen Datensatzes muss
+bis zum Abschluss aktiv bleiben. Es gibt keine vorgegebenen privaten IDs und keinen Root-Platzhalter.
 
 `HistoryStart`: erster verlässlicher Tag in YYYY-MM-DD. Zustandsarchive benötigen
 einen Anfangswert vor dem ausgewerteten Zeitfenster. `ModelJSON` nimmt das geprüfte
