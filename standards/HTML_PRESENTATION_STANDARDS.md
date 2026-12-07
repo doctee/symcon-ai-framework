@@ -126,9 +126,40 @@ to claim that the general template fits them.
 - Preserve units, resolution, thresholds and fixed domain color meanings.
   Chart surfaces and labels follow the skin; an absolute rain-intensity scale
   must not be replaced with forecast-relative or decorative accent colors.
+  Apply the chart identity and legend rules below to native and HTML charts.
 - Keep state evaluation, device actions and confirmation with their existing
   script/module owner. A presentation change must not add a command bridge,
   availability interlock, retry policy or optimistic success claim.
+
+### Chart identity, legends and state
+
+These three rules keep the same data recognizable across native and HTML
+charts without confusing series identity with a current system state:
+
+1. **Stable series identity.** A consumer or domain measurement series retains
+   its identifying color across charts, series order, display units and line
+   or bar rendering. Related series form distinguishable color families.
+   Verify the mapping with reordered series, a unit conversion and both line
+   and bar views; do not assign identity colors by array position. Power and
+   energy for the same consumer may share its color, but their units must
+   distinguish the quantities. Preserve existing domain-scale meanings.
+2. **Unambiguous legends.** Name the actual measured quantity, flow direction
+   and, where applicable, subsystem or total. Neutral examples are
+   "PV-Erzeugung", "Hausabgabe A" and "Hausabgabe A+B". Generation, delivery
+   to the house, grid import and grid export must not be interchangeable labels.
+   Identify actual versus forecast values where applicable, with an additional
+   line-style distinction where supported. Verify that every series remains
+   identifiable when its color swatch is hidden; units must remain explicit.
+3. **Skin readability and separate state.** Check lines, bars and legends on
+   both light and dark backgrounds for readability and distinguishability.
+   A plant series' identifying color and a current status or warning have
+   different meanings. An active alarm needs explicit state text or a labeled
+   symbol, not merely the presence of a warning-like series color. Verify an
+   alarm and a normal state in both skins without losing the series identity.
+
+Concrete palette hex values and private measurement sources belong in the
+installation-specific design configuration, not this public standard. These
+checks do not authorize a live display change, source remapping or alarm action.
 
 ## Adoption and acceptance
 
