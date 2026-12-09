@@ -133,6 +133,10 @@
             "target": "libs/OpenMeteo/ParsedForecast.php"
         },
         {
+            "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/PollingSchedule.php",
+            "target": "libs/OpenMeteo/PollingSchedule.php"
+        },
+        {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/Profiles.php",
             "target": "libs/OpenMeteo/Profiles.php"
         },

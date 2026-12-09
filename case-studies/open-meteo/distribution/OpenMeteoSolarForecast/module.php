@@ -10,6 +10,7 @@ require_once __DIR__ . '/../libs/OpenMeteo/IntervalAligner.php';
 require_once __DIR__ . '/../libs/OpenMeteo/RequestBuilder.php';
 require_once __DIR__ . '/../libs/OpenMeteo/ResponseParser.php';
 require_once __DIR__ . '/../libs/OpenMeteo/ForecastStateReducer.php';
+require_once __DIR__ . '/../libs/OpenMeteo/PollingSchedule.php';
 require_once __DIR__ . '/../libs/OpenMeteo/PvConfiguration.php';
 require_once __DIR__ . '/../libs/OpenMeteo/LocalHorizonProfile.php';
 require_once __DIR__ . '/../libs/OpenMeteo/LocalHorizonModel.php';
@@ -25,6 +26,7 @@ require_once __DIR__ . '/../libs/OpenMeteo/Profiles.php';
 
 use SAEF\CaseStudy\OpenMeteo\FieldCatalog;
 use SAEF\CaseStudy\OpenMeteo\ForecastStateReducer;
+use SAEF\CaseStudy\OpenMeteo\PollingSchedule;
 use SAEF\CaseStudy\OpenMeteo\LocalHorizonModel;
 use SAEF\CaseStudy\OpenMeteo\LocalHorizonProfile;
 use SAEF\CaseStudy\OpenMeteo\Profiles;
@@ -495,7 +497,11 @@ class OpenMeteoSolarForecast extends IPSModule
         $this->SetTimerInterval(
             'UpdateData',
             $this->ReadPropertyBoolean('EnableAutomaticUpdates')
-                ? $this->ReadPropertyInteger('PollingIntervalMinutes') * 60000
+                ? PollingSchedule::secondsUntilNextPoll(
+                    $this->InstanceID,
+                    $this->ReadPropertyInteger('PollingIntervalMinutes'),
+                    $this->currentTimestamp()
+                ) * 1000
                 : 0
         );
     }
@@ -509,7 +515,8 @@ class OpenMeteoSolarForecast extends IPSModule
         }
         $minutes = self::RETRY_INTERVAL_MINUTES[$retryCount]
             ?? $this->ReadPropertyInteger('PollingIntervalMinutes');
-        $this->SetTimerInterval('UpdateData', $minutes * 60000);
+        $seconds = $minutes * 60 + PollingSchedule::retryJitterSeconds();
+        $this->SetTimerInterval('UpdateData', $seconds * 1000);
     }
 
     private function forecastSlice(

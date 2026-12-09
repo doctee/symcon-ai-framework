@@ -25,8 +25,8 @@
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/module.php",
             "target": "DwdPrecipitationNowcast/module.php",
-            "sha256": "517afd4062b288bace603a67b9f2c503ec8173a5f3ccc402e5700985a63c08af",
-            "bytes": 31894
+            "sha256": "1172a2063d775595c1377d3e36b478e6e1dfc8818fc6656d0cd7fc6aae24f637",
+            "bytes": 32145
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/form.json",
@@ -49,8 +49,8 @@
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/module.php",
             "target": "OpenMeteoSolarForecast/module.php",
-            "sha256": "c0da0d8a107cb718c6671eaf494cd01d2f3820e8a4f59b28816795186cbce5f9",
-            "bytes": 29988
+            "sha256": "b2f7f46af31217c1cc9a81d4ba80418429e6d630214fe7af86f6c97a349b6d97",
+            "bytes": 30334
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoWeather/form.json",
@@ -73,8 +73,8 @@
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoWeather/module.php",
             "target": "OpenMeteoWeather/module.php",
-            "sha256": "1b839accf34ed71a39799d9f4617f96437eceb06434106ea86490eaf24243721",
-            "bytes": 30353
+            "sha256": "e4e452bbc2381f4782441d34e735ce2a85a6bc449037947d1ec068ce632cee45",
+            "bytes": 30699
         },
         {
             "source": "case-studies/open-meteo/distribution/SharedLocation/form.json",
@@ -197,6 +197,12 @@
             "bytes": 1954
         },
         {
+            "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/PollingSchedule.php",
+            "target": "libs/OpenMeteo/PollingSchedule.php",
+            "sha256": "5f214c9ee1a17cfa32dc0ac9c44095940bfdfa9c763d21484a1c49f6e7be726a",
+            "bytes": 1041
+        },
+        {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/Profiles.php",
             "target": "libs/OpenMeteo/Profiles.php",
             "sha256": "948fcd0868054c855f2f94a6af5ad90bd3d2377f658818ee6c725736603b2054",
@@ -257,7 +263,7 @@
             "bytes": 3308
         }
     ],
-    "filesetSha256": "5fbb034d008b81cbb3feab3b736a4d623a942aae289bf77b2fc0db0fd8e45fd0",
+    "filesetSha256": "0d1383553a72d30054fdc67c7b4ed2f9fcb9b7d387ebad163bc96d5657efe933",
     "builderVersion": "1.0.0",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",

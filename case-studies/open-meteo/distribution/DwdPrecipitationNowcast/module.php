@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/OpenMeteo/ForecastStateReducer.php';
+require_once __DIR__ . '/../libs/OpenMeteo/PollingSchedule.php';
 require_once __DIR__ . '/../libs/OpenMeteo/LocationDefinition.php';
 require_once __DIR__ . '/../libs/DwdNowcast/RequestBuilder.php';
 require_once __DIR__ . '/../libs/DwdNowcast/ResponseParser.php';
@@ -24,6 +25,7 @@ use SAEF\CaseStudy\DwdNowcast\RequestBuilder;
 use SAEF\CaseStudy\DwdNowcast\ResponseParser;
 use SAEF\CaseStudy\DwdNowcast\TransportDiagnostics;
 use SAEF\CaseStudy\OpenMeteo\ForecastStateReducer;
+use SAEF\CaseStudy\OpenMeteo\PollingSchedule;
 use SAEF\CaseStudy\OpenMeteo\LocationDefinition;
 
 /**
@@ -230,6 +232,7 @@ class DwdPrecipitationNowcast extends IPSModule
             'scheduling' => [
                 'pollingOffsetSeconds' => $this->resolvedPollingOffsetSeconds(),
                 'retryJitterSeconds' => $this->resolvedRetryJitterSeconds(),
+                'additionalRetryJitterMaxSeconds' => PollingSchedule::MAXIMUM_RETRY_JITTER_SECONDS,
             ],
         ]);
     }
@@ -543,7 +546,7 @@ class DwdPrecipitationNowcast extends IPSModule
         }
         $minutes = self::RETRY_INTERVAL_MINUTES[$retryCount]
             ?? $this->ReadPropertyInteger('PollingIntervalMinutes');
-        $seconds = ($minutes * 60) + $this->resolvedRetryJitterSeconds();
+        $seconds = ($minutes * 60) + $this->resolvedRetryJitterSeconds() + PollingSchedule::retryJitterSeconds();
         $this->SetTimerInterval('UpdateData', $seconds * 1000);
     }
 

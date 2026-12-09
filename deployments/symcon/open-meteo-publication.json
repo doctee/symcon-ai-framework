@@ -68,6 +68,7 @@
     "libs/OpenMeteo/LocalHorizonProfile.php",
     "libs/OpenMeteo/LocationDefinition.php",
     "libs/OpenMeteo/ParsedForecast.php",
+    "libs/OpenMeteo/PollingSchedule.php",
     "libs/OpenMeteo/Profiles.php",
     "libs/OpenMeteo/PvConfiguration.php",
     "libs/OpenMeteo/RequestBuilder.php",
