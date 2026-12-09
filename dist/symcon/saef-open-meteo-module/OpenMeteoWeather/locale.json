@@ -2,6 +2,7 @@
   "$schema": "https://www.symcon.de/assets/files/validation/localeSchema.json",
   "translations": {
     "de": {
+      "Delay after kernel start in seconds": "Verzögerung nach Dienststart in Sekunden",
       "Open-Meteo Weather": "Open-Meteo Wetter",
       "Shared location instance": "Gemeinsame Standortinstanz",
       "A selected shared location takes precedence over the legacy coordinate fields below.": "Ein ausgewaehlter gemeinsamer Standort hat Vorrang vor den bisherigen Koordinatenfeldern darunter.",

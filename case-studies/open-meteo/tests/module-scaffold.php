@@ -2062,6 +2062,47 @@ $dwdNowcast->ApplyChanges();
 scaffoldCheck($dwdNowcast->testStatus() === 200, 'Invalid DWD window did not fail closed.');
 scaffoldCheck($dwdNowcast->testTimerInterval('UpdateData') === 0, 'Invalid DWD timer is enabled.');
 
+// Independent instances leave the kernel callback before reading a dependency.
+$staggeredInstances = [
+    [new TestOpenMeteoWeather(), 45],
+    [new TestOpenMeteoWeather(), 60],
+    [new TestOpenMeteoSolarForecast(), 80],
+    [new TestOpenMeteoSolarForecast(), 100],
+];
+foreach ($staggeredInstances as [$instance, $seconds]) {
+    $instance->Create();
+    $instance->testSetProperty('StartupDelaySeconds', $seconds);
+    $descriptorCallsBeforeSlot = scaffoldDescriptorCallCount();
+    $instance->MessageSink(1, 0, IPS_KERNELSTARTED, []);
+    scaffoldCheck($instance->testTimerInterval('StartupRecovery') === $seconds * 1000, 'Startup slot differs.');
+    scaffoldCheck(scaffoldDescriptorCallCount() === $descriptorCallsBeforeSlot, 'Slot scheduling read a descriptor.');
+}
+
+// The shared location becomes callable between the kernel notification and the weather slot.
+$lateWeather = new TestOpenMeteoWeather();
+$lateWeather->Create();
+$lateWeather->testSetProperty('StartupDelaySeconds', 45);
+$lateWeather->testSetProperty('LocationInstanceId', 2001);
+$lateWeather->testSetProperty('EnableAutomaticUpdates', true);
+unset($scaffoldLocationModules[2001]);
+$scaffoldKernelRunlevel = KR_INIT;
+$beforeLateWeather = scaffoldDescriptorCallCount();
+$lateWeather->ApplyChanges();
+$scaffoldKernelRunlevel = KR_READY;
+$lateWeather->MessageSink(1, 0, IPS_KERNELSTARTED, []);
+scaffoldCheck(
+    scaffoldDescriptorCallCount() === $beforeLateWeather && $lateWeather->testTimerInterval('StartupRecovery') === 45000,
+    'Weather accessed the unavailable dependency before its slot.'
+);
+$scaffoldLocationModules[2001] = $sharedLocation;
+$lateWeather->ProcessStartupRecovery();
+scaffoldCheck(
+    scaffoldDescriptorCallCount() > $beforeLateWeather && $lateWeather->testStatus() === 102
+    && $lateWeather->testReferences() === [2001] && $lateWeather->testTimerInterval('StartupRecovery') === 0
+    && $lateWeather->testTimerInterval('UpdateData') > 0,
+    'Weather did not start normal polling when the location became ready before its slot.'
+);
+
 // Simulate early ApplyChanges followed by the kernel-ready notification.
 foreach ([new TestOpenMeteoWeather(), new TestDwdPrecipitationNowcast(), new TestOpenMeteoSolarForecast()] as $bootModule) {
     $bootModule->Create();

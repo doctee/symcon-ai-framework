@@ -32,7 +32,7 @@ try {
     $tracked = ownTracksFileHashes($projectRoot . '/' . $relativeRoot);
     ownTracksSame($first, $second, 'Independent module filesets differ.');
     ownTracksSame($first, $tracked, 'Tracked OwnTracks module fileset is stale.');
-    ownTracksSame(37, count($first), 'Generated fileset inventory count differs.');
+    ownTracksSame(38, count($first), 'Generated fileset inventory count differs.');
 
     $sourceMap = json_decode(
         (string) file_get_contents($firstRoot . '/fileset.sources.json'),
@@ -45,7 +45,7 @@ try {
         $sourceMap['name'] ?? null,
         'Fileset source-map identity differs.'
     );
-    ownTracksSame(35, count($sourceMap['files'] ?? []), 'Payload count differs.');
+    ownTracksSame(36, count($sourceMap['files'] ?? []), 'Payload count differs.');
     foreach ($sourceMap['files'] ?? [] as $mapping) {
         if (!is_array($mapping)) {
             throw new RuntimeException('Fileset source-map entry is invalid.');

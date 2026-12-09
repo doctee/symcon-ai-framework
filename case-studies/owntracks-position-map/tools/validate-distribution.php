@@ -21,6 +21,7 @@ $expectedFiles = [
     'OwnTracksPositionMap/form.json',
     'OwnTracksPositionMap/libs/OwnTracks/OwnTracksDayWindow.php',
     'OwnTracksPositionMap/libs/OwnTracks/OwnTracksEtaProjector.php',
+    'OwnTracksPositionMap/libs/OwnTracks/OwnTracksLocationUnavailable.php',
     'OwnTracksPositionMap/libs/OwnTracks/OwnTracksMotionAwareTargetResolver.php',
     'OwnTracksPositionMap/libs/OwnTracks/OwnTracksOsmTileProviderPolicy.php',
     'OwnTracksPositionMap/libs/OwnTracks/OwnTracksPinnedHttpsTileTransport.php',
@@ -111,7 +112,7 @@ if (($module['parentRequirements'] ?? null) !== []) {
 if (($sourceMap['name'] ?? null) !== 'saef-owntracks-position-map-module') {
     $errors[] = 'Fileset identity differs.';
 }
-if (count($sourceMap['files'] ?? []) !== 35) {
+if (count($sourceMap['files'] ?? []) !== 36) {
     $errors[] = 'Fileset payload count differs.';
 }
 foreach ($sourceMap['files'] ?? [] as $mapping) {

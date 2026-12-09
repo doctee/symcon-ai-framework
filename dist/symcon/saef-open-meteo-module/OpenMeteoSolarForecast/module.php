@@ -40,7 +40,6 @@ class OpenMeteoSolarForecast extends IPSModule
     private const STATUS_CONFIGURATION_ERROR = 200;
     private const MAX_RETRY_STEP = 4;
     private const SEMAPHORE_TIMEOUT_MILLISECONDS = 1000;
-    private const STARTUP_RECOVERY_DELAY_MILLISECONDS = 5 * 1000;
     private const MAXIMUM_CACHE_QUERY_SECONDS = 864000;
     private const MAXIMUM_LOCATION_DESCRIPTOR_BYTES = 4096;
     private const MAXIMUM_HORIZON_PROFILE_BYTES = 16384;
@@ -72,6 +71,7 @@ class OpenMeteoSolarForecast extends IPSModule
         $this->RegisterPropertyInteger('ForecastDays', 4);
         $this->RegisterPropertyString('ForecastOutputMode', 'direct_ac');
         $this->RegisterPropertyBoolean('EnableAutomaticUpdates', false);
+        $this->RegisterPropertyInteger('StartupDelaySeconds', 5);
         $this->RegisterPropertyInteger('PollingIntervalMinutes', 60);
         $this->RegisterPropertyString('ArraysJson', '[]');
         $this->RegisterPropertyString('InvertersJson', '[]');
@@ -128,10 +128,8 @@ class OpenMeteoSolarForecast extends IPSModule
             return;
         }
 
-        $this->SetTimerInterval(
-            'StartupRecovery',
-            self::STARTUP_RECOVERY_DELAY_MILLISECONDS
-        );
+        $seconds = max(1, min(600, $this->ReadPropertyInteger('StartupDelaySeconds')));
+        $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
     }
 
     public function ProcessStartupRecovery(): string

@@ -85,6 +85,7 @@ class OpenMeteoWeather extends IPSModule
         $this->RegisterPropertyBoolean('ManageSoilVariableVisibility', false);
         $this->RegisterPropertyBoolean('ShowSoilVariables', true);
         $this->RegisterPropertyBoolean('EnableAutomaticUpdates', true);
+        $this->RegisterPropertyInteger('StartupDelaySeconds', 5);
         $this->RegisterPropertyInteger('PollingIntervalMinutes', 60);
         $this->RegisterPropertyInteger('HttpTimeoutSeconds', 10);
         $this->RegisterPropertyInteger('StaleAfterMinutes', 180);
@@ -172,7 +173,8 @@ class OpenMeteoWeather extends IPSModule
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
     {
         if ($SenderID === 0 && $Message === IPS_KERNELSTARTED) {
-            $this->SetTimerInterval('StartupRecovery', 5000);
+            $seconds = max(1, min(600, $this->ReadPropertyInteger('StartupDelaySeconds')));
+            $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
         }
     }
 
