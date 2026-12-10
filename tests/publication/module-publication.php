@@ -22,9 +22,9 @@ try {
         'deployments/symcon/open-meteo-publication.json'
     );
     $openCandidate = buildModulePublicationCandidate($projectRoot, $openContract);
-    modulePublicationTestSame(46, count($openCandidate['files']), 'Open-Meteo inventory differs.');
+    modulePublicationTestSame(47, count($openCandidate['files']), 'Open-Meteo inventory differs.');
     modulePublicationTestSame(
-        '4961c209091fd554fd8cb8a61c01dc7e2367428965bd273534f0074989ccd6c3',
+        'fcd8f925de08f7662b1ffc02d096658184801fc6bf5fcbfe814a44c6b244c45d',
         $openCandidate['publicationSha256'],
         'Open-Meteo publication compatibility hash differs.'
     );
