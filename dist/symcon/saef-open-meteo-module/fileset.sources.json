@@ -145,8 +145,8 @@
         {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/FieldCatalog.php",
             "target": "libs/OpenMeteo/FieldCatalog.php",
-            "sha256": "0f515b9df40f555e12b78f4cdc5cf50ad8f505dce13fc1c07ba812fbfda5570b",
-            "bytes": 7602
+            "sha256": "f6d4fa64c091c325b81ebaa51fbf49955607a9b2107af477eec15002ec88bd2b",
+            "bytes": 7855
         },
         {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/ForecastPoint.php",
@@ -223,8 +223,8 @@
         {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/ResponseParser.php",
             "target": "libs/OpenMeteo/ResponseParser.php",
-            "sha256": "d5586c73135aec8e41e43b0bc4e4ad1100f6750a8e66e91ab241ee142db719ab",
-            "bytes": 10370
+            "sha256": "3a71e77b989d9436f7bfb99be679a7aa836f761437c2d8e775593b155c1ea91b",
+            "bytes": 11222
         },
         {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/SolarForecastCalculator.php",
@@ -263,7 +263,7 @@
             "bytes": 3308
         }
     ],
-    "filesetSha256": "0d1383553a72d30054fdc67c7b4ed2f9fcb9b7d387ebad163bc96d5657efe933",
+    "filesetSha256": "794fe35e7c0fd7282e53d7f6772806559f402ffcbff2ffb8cf487868ab54d06b",
     "builderVersion": "1.0.0",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",

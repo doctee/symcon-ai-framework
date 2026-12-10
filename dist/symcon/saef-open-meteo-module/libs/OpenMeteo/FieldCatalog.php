@@ -193,6 +193,15 @@ final class FieldCatalog
         ];
     }
 
+    public static function informationalSeriesUnit(string $section, string $field): ?string
+    {
+        if ($section === 'hourly' && $field === 'visibility') {
+            return self::EXPECTED_UNITS[$field][0];
+        }
+
+        return null;
+    }
+
     public static function permitsNullGap(string $section, string $field): bool
     {
         return in_array($section, ['hourly', 'daily'], true);
