@@ -11,6 +11,7 @@ require_once __DIR__ . '/../libs/OpenMeteo/LocationDefinition.php';
 require_once __DIR__ . '/../libs/OpenMeteo/RequestBuilder.php';
 require_once __DIR__ . '/../libs/OpenMeteo/ResponseParser.php';
 require_once __DIR__ . '/../libs/OpenMeteo/ForecastStateReducer.php';
+require_once __DIR__ . '/../libs/OpenMeteo/PollingSchedule.php';
 require_once __DIR__ . '/../libs/OpenMeteo/WeatherForecastProjector.php';
 if (!function_exists('SAEF_EnsureProfile')) {
     require_once __DIR__ . '/../libs/SAEF/helpers/object/EnsureProfile.php';
@@ -22,6 +23,7 @@ require_once __DIR__ . '/../libs/OpenMeteo/Profiles.php';
 
 use SAEF\CaseStudy\OpenMeteo\FieldCatalog;
 use SAEF\CaseStudy\OpenMeteo\ForecastStateReducer;
+use SAEF\CaseStudy\OpenMeteo\PollingSchedule;
 use SAEF\CaseStudy\OpenMeteo\LocationDefinition;
 use SAEF\CaseStudy\OpenMeteo\Profiles;
 use SAEF\CaseStudy\OpenMeteo\RequestBuilder;
@@ -85,6 +87,7 @@ class OpenMeteoWeather extends IPSModule
         $this->RegisterPropertyBoolean('ManageSoilVariableVisibility', false);
         $this->RegisterPropertyBoolean('ShowSoilVariables', true);
         $this->RegisterPropertyBoolean('EnableAutomaticUpdates', true);
+        $this->RegisterPropertyInteger('StartupDelaySeconds', 5);
         $this->RegisterPropertyInteger('PollingIntervalMinutes', 60);
         $this->RegisterPropertyInteger('HttpTimeoutSeconds', 10);
         $this->RegisterPropertyInteger('StaleAfterMinutes', 180);
@@ -172,7 +175,8 @@ class OpenMeteoWeather extends IPSModule
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
     {
         if ($SenderID === 0 && $Message === IPS_KERNELSTARTED) {
-            $this->SetTimerInterval('StartupRecovery', 5000);
+            $seconds = max(1, min(600, $this->ReadPropertyInteger('StartupDelaySeconds')));
+            $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
         }
     }
 
@@ -444,7 +448,11 @@ class OpenMeteoWeather extends IPSModule
         $this->SetTimerInterval(
             'UpdateData',
             $this->ReadPropertyBoolean('EnableAutomaticUpdates')
-                ? $this->ReadPropertyInteger('PollingIntervalMinutes') * 60000
+                ? PollingSchedule::secondsUntilNextPoll(
+                    $this->InstanceID,
+                    $this->ReadPropertyInteger('PollingIntervalMinutes'),
+                    $this->currentTimestamp()
+                ) * 1000
                 : 0
         );
     }
@@ -458,7 +466,8 @@ class OpenMeteoWeather extends IPSModule
         }
         $minutes = self::RETRY_INTERVAL_MINUTES[$retryCount]
             ?? $this->ReadPropertyInteger('PollingIntervalMinutes');
-        $this->SetTimerInterval('UpdateData', $minutes * 60000);
+        $seconds = $minutes * 60 + PollingSchedule::retryJitterSeconds();
+        $this->SetTimerInterval('UpdateData', $seconds * 1000);
     }
 
     /** @return array<string, mixed> */

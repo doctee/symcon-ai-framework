@@ -13,6 +13,10 @@
       "target": "OwnTracksPositionMap/libs/OwnTracks/OwnTracksEtaProjector.php"
     },
     {
+      "source": "case-studies/owntracks-position-map/candidate/OwnTracksLocationUnavailable.php",
+      "target": "OwnTracksPositionMap/libs/OwnTracks/OwnTracksLocationUnavailable.php"
+    },
+    {
       "source": "case-studies/owntracks-position-map/candidate/OwnTracksMotionAwareTargetResolver.php",
       "target": "OwnTracksPositionMap/libs/OwnTracks/OwnTracksMotionAwareTargetResolver.php"
     },

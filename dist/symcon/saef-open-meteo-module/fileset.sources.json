@@ -25,20 +25,20 @@
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/module.php",
             "target": "DwdPrecipitationNowcast/module.php",
-            "sha256": "517afd4062b288bace603a67b9f2c503ec8173a5f3ccc402e5700985a63c08af",
-            "bytes": 31894
+            "sha256": "1172a2063d775595c1377d3e36b478e6e1dfc8818fc6656d0cd7fc6aae24f637",
+            "bytes": 32145
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/form.json",
             "target": "OpenMeteoSolarForecast/form.json",
-            "sha256": "6ce6caa0e4696439ae43ad85e3f9a1cabf2785a1f6f9685bb8226b5a5b6208f8",
-            "bytes": 2563
+            "sha256": "33d6318f82cbf9c35812a64ebf803662aba6fb9d2f6df1b938f4a770e8ba2c62",
+            "bytes": 2741
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/locale.json",
             "target": "OpenMeteoSolarForecast/locale.json",
-            "sha256": "857ff97499da885267fe9524fc7dda5824801e0ea2a43cc2f742dcf6f6060239",
-            "bytes": 1752
+            "sha256": "065372393827952457a12593e29f6dc0979eaa3d50059f74617b99019e39edc6",
+            "bytes": 1842
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/module.json",
@@ -49,20 +49,20 @@
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/module.php",
             "target": "OpenMeteoSolarForecast/module.php",
-            "sha256": "034945befc72d2140d135d127d6a5c7258fd7421edef61726f3eddc9171b0ace",
-            "bytes": 29960
+            "sha256": "b2f7f46af31217c1cc9a81d4ba80418429e6d630214fe7af86f6c97a349b6d97",
+            "bytes": 30334
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoWeather/form.json",
             "target": "OpenMeteoWeather/form.json",
-            "sha256": "6fba8c21da864926da30625279d54f263168c0f114234247434018024cb53cc2",
-            "bytes": 2692
+            "sha256": "370b14627090cb35686b07b981f2e84a95bc1f68d4f2cfa220d17e10ce25509c",
+            "bytes": 2870
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoWeather/locale.json",
             "target": "OpenMeteoWeather/locale.json",
-            "sha256": "092b8424ff81876920957adf71a6fb3b946f7b4e95806a5cd8cfe9251efa79d3",
-            "bytes": 1555
+            "sha256": "772514114669714b1d85faed02d06bac4715aa7066d26119bcc4f634e9d4a6ed",
+            "bytes": 1645
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoWeather/module.json",
@@ -73,8 +73,8 @@
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoWeather/module.php",
             "target": "OpenMeteoWeather/module.php",
-            "sha256": "2520f527a7eebf6e555470c59e953488e11b87b276089fc09db35d150bc01d56",
-            "bytes": 30184
+            "sha256": "e4e452bbc2381f4782441d34e735ce2a85a6bc449037947d1ec068ce632cee45",
+            "bytes": 30699
         },
         {
             "source": "case-studies/open-meteo/distribution/SharedLocation/form.json",
@@ -197,6 +197,12 @@
             "bytes": 1954
         },
         {
+            "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/PollingSchedule.php",
+            "target": "libs/OpenMeteo/PollingSchedule.php",
+            "sha256": "5f214c9ee1a17cfa32dc0ac9c44095940bfdfa9c763d21484a1c49f6e7be726a",
+            "bytes": 1041
+        },
+        {
             "source": "case-studies/open-meteo/distribution/libs/OpenMeteo/Profiles.php",
             "target": "libs/OpenMeteo/Profiles.php",
             "sha256": "948fcd0868054c855f2f94a6af5ad90bd3d2377f658818ee6c725736603b2054",
@@ -257,7 +263,7 @@
             "bytes": 3308
         }
     ],
-    "filesetSha256": "cd45768d2ea3c1edc119d3ea425f36389e4dfcdd4879d3eb749d379b510fbd94",
+    "filesetSha256": "0d1383553a72d30054fdc67c7b4ed2f9fcb9b7d387ebad163bc96d5657efe933",
     "builderVersion": "1.0.0",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",

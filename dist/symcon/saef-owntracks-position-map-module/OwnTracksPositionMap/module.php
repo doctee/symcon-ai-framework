@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use OwnTracksPositionMap\Prototype\OwnTracksDayWindow;
 use OwnTracksPositionMap\Prototype\OwnTracksEtaProjector;
+use OwnTracksPositionMap\Prototype\OwnTracksLocationUnavailable;
 use OwnTracksPositionMap\Prototype\OwnTracksMotionAwareTargetResolver;
 use OwnTracksPositionMap\Prototype\OwnTracksOsmTileProviderPolicy;
 use OwnTracksPositionMap\Prototype\OwnTracksPinnedHttpsTileTransport;
@@ -28,6 +29,7 @@ $ownTracksCoreDirectory = is_dir(__DIR__ . '/libs/OwnTracks')
 require_once $ownTracksCoreDirectory . '/OwnTracksWgs84.php';
 require_once $ownTracksCoreDirectory . '/OwnTracksTileDeadline.php';
 require_once $ownTracksCoreDirectory . '/OwnTracksDayWindow.php';
+require_once $ownTracksCoreDirectory . '/OwnTracksLocationUnavailable.php';
 require_once $ownTracksCoreDirectory . '/OwnTracksTrackCore.php';
 require_once $ownTracksCoreDirectory . '/OwnTracksEtaProjector.php';
 require_once $ownTracksCoreDirectory . '/OwnTracksMotionAwareTargetResolver.php';
@@ -58,6 +60,8 @@ unset($ownTracksCoreDirectory);
 class OwnTracksPositionMap extends IPSModuleStrict
 {
     private const VISUALIZATION_TYPE_HTML = 1;
+    private const STARTUP_DELAY_SECONDS = 120;
+    private const STARTUP_RETRY_SECONDS = [1 => 60, 2 => 120];
     private const STATUS_INVALID_CONFIGURATION = 200;
     private const MAX_REQUEST_BYTES = 2048;
     private const MAX_CLIENT_SESSIONS = 16;
@@ -81,6 +85,8 @@ class OwnTracksPositionMap extends IPSModuleStrict
     {
         parent::Create();
 
+        $this->RegisterAttributeInteger('StartupAttempt', 0);
+        $this->RegisterAttributeInteger('StartupDue', 0);
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyInteger('ExternalAnchorID', 0);
         $this->RegisterPropertyString('ExternalAnchorPositionIdent', 'position');
@@ -108,7 +114,7 @@ class OwnTracksPositionMap extends IPSModuleStrict
         $this->RegisterTimer(
             'StartupRecovery',
             0,
-            'SAEFOTPM_ProcessStartupRecovery($_IPS["TARGET"]);'
+            'SAEFOTPM_ProcessScheduledStartup($_IPS["TARGET"]);'
         );
         $this->RegisterAttributeString('ActiveRequests', '{}');
         $this->RegisterAttributeString('RegisteredReferences', '[]');
@@ -129,15 +135,20 @@ class OwnTracksPositionMap extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
-        // SharedLocation instances may be initialized later during kernel startup.
-        $this->SetTimerInterval('StartupRecovery', 0);
+        $this->cancelScheduledStartup();
+        $this->initializeMap(0);
+    }
+
+    private function initializeMap(int $attempt): void
+    {
+        // Cross-instance calls require a ready kernel.
         if (IPS_GetKernelRunlevel() !== KR_READY) {
             return;
         }
 
         $startupPhase = 'reference_cleanup';
         try {
-            $this->clearRegisteredReferences();
+            $this->validatePersistedReferences();
             $startupPhase = 'source_configuration';
             $sources = $this->sources();
             $startupPhase = 'provider_configuration';
@@ -189,7 +200,7 @@ class OwnTracksPositionMap extends IPSModuleStrict
                 $references[] = $this->externalAnchorVariableID();
             }
             $startupPhase = 'reference_registration';
-            $this->registerReferences($references);
+            $this->replaceReferences($references);
             $startupPhase = 'active_status';
             $this->SetStatus(IS_ACTIVE);
             $startupPhase = 'visualization_bootstrap';
@@ -197,6 +208,18 @@ class OwnTracksPositionMap extends IPSModuleStrict
                 $this->encodeMessage($this->bootstrapMessage())
             );
         } catch (Throwable $exception) {
+            if ($exception instanceof OwnTracksLocationUnavailable) {
+                if (isset(self::STARTUP_RETRY_SECONDS[$attempt])) {
+                    $delay = self::STARTUP_RETRY_SECONDS[$attempt];
+                    $this->SetStatus(IS_INACTIVE);
+                    $this->scheduleStartup($attempt + 1, $delay);
+                    $this->SendDebug('Location read deferred', sprintf('Retry in %d s', $delay), 0);
+                    return;
+                }
+            } elseif ($startupPhase !== 'reference_cleanup' && $startupPhase !== 'reference_registration') {
+                // A definitively rejected configuration must release its old references.
+                $this->replaceReferences([]);
+            }
             $diagnostic = $this->startupFailureDiagnostic(
                 $startupPhase,
                 $exception
@@ -222,14 +245,41 @@ class OwnTracksPositionMap extends IPSModuleStrict
     {
         if ($SenderID === 0 && $Message === IPS_KERNELSTARTED) {
             // Leave the synchronous kernel notification before calling other modules.
-            $this->SetTimerInterval('StartupRecovery', 5000);
+            if ($this->ReadAttributeInteger('StartupAttempt') === 0) {
+                $this->scheduleStartup(1, self::STARTUP_DELAY_SECONDS);
+            }
         }
     }
 
     public function ProcessStartupRecovery(): void
     {
-        $this->SetTimerInterval('StartupRecovery', 0);
+        // Explicit one-shot recovery remains available with a disarmed timer.
         $this->ApplyChanges();
+    }
+
+    private function scheduleStartup(int $attempt, int $seconds): void
+    {
+        $this->WriteAttributeInteger('StartupAttempt', $attempt);
+        $this->WriteAttributeInteger('StartupDue', $this->currentTimestamp() + $seconds);
+        $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
+    }
+
+    private function cancelScheduledStartup(): void
+    {
+        $this->SetTimerInterval('StartupRecovery', 0);
+        $this->WriteAttributeInteger('StartupAttempt', 0);
+        $this->WriteAttributeInteger('StartupDue', 0);
+    }
+
+    public function ProcessScheduledStartup(): void
+    {
+        $attempt = $this->ReadAttributeInteger('StartupAttempt');
+        if ($attempt === 0 || $this->currentTimestamp() < $this->ReadAttributeInteger('StartupDue')) {
+            return;
+        }
+
+        $this->cancelScheduledStartup();
+        $this->initializeMap($attempt);
     }
 
     private function startupFailureDiagnostic(
@@ -237,6 +287,7 @@ class OwnTracksPositionMap extends IPSModuleStrict
         Throwable $exception
     ): string {
         $failureClass = match (true) {
+            $exception instanceof OwnTracksLocationUnavailable => 'location_unavailable',
             $exception instanceof JsonException => 'invalid_json',
             $exception instanceof InvalidArgumentException =>
                 'invalid_configuration',
@@ -1905,7 +1956,31 @@ class OwnTracksPositionMap extends IPSModuleStrict
                 'Shared location instance has an incompatible module type.'
             );
         }
-        $descriptorJson = SAEFLOCATION_GetDescriptor($instanceId);
+        try {
+            $descriptorJson = SAEFLOCATION_GetDescriptor($instanceId);
+        } catch (Throwable $exception) {
+            throw new OwnTracksLocationUnavailable('Shared location call failed.', 0, $exception);
+        }
+        return $this->decodeLocationDescriptor($descriptorJson);
+    }
+
+    /**
+     * @return array{
+     *   key: string,
+     *   latitude: float,
+     *   longitude: float,
+     *   timezone: string,
+     *   elevation: float|null
+     * }
+     */
+    private function decodeLocationDescriptor(mixed $descriptorJson): array
+    {
+        if ($descriptorJson === false || $descriptorJson === null || $descriptorJson === '') {
+            throw new OwnTracksLocationUnavailable('Shared location returned no response.');
+        }
+        if (!is_string($descriptorJson)) {
+            throw new InvalidArgumentException('Shared location descriptor is invalid.');
+        }
         if (strlen($descriptorJson) > self::MAXIMUM_LOCATION_DESCRIPTOR_BYTES) {
             throw new InvalidArgumentException(
                 'Shared location descriptor is too large.'
@@ -2048,15 +2123,21 @@ class OwnTracksPositionMap extends IPSModuleStrict
     }
 
     /** @param list<int> $references */
-    private function registerReferences(array $references): void
+    private function replaceReferences(array $references): void
     {
         $references = array_values(array_unique($references));
         sort($references, SORT_NUMERIC);
-        foreach ($references as $referenceID) {
+        $current = $this->GetReferenceList();
+        foreach (array_merge($references, $current) as $referenceID) {
             if ($referenceID <= 0) {
                 throw new RuntimeException('Reference configuration is invalid.');
             }
+        }
+        foreach (array_diff($references, $current) as $referenceID) {
             $this->RegisterReference($referenceID);
+        }
+        foreach (array_diff($current, $references) as $referenceID) {
+            $this->UnregisterReference($referenceID);
         }
         $this->WriteAttributeString(
             'RegisteredReferences',
@@ -2064,7 +2145,7 @@ class OwnTracksPositionMap extends IPSModuleStrict
         );
     }
 
-    private function clearRegisteredReferences(): void
+    private function validatePersistedReferences(): void
     {
         $persistedReferences = json_decode(
             $this->ReadAttributeString('RegisteredReferences'),
@@ -2083,21 +2164,6 @@ class OwnTracksPositionMap extends IPSModuleStrict
                 throw new RuntimeException('Registered reference state is invalid.');
             }
         }
-
-        $kernelReferences = $this->GetReferenceList();
-        $references = [];
-        foreach ($kernelReferences as $referenceID) {
-            if ($referenceID <= 0) {
-                throw new RuntimeException('Kernel reference state is invalid.');
-            }
-            $references[$referenceID] = true;
-        }
-        $references = array_keys($references);
-        sort($references, SORT_NUMERIC);
-        foreach ($references as $referenceID) {
-            $this->UnregisterReference($referenceID);
-        }
-        $this->WriteAttributeString('RegisteredReferences', '[]');
     }
 
     /** @param array<string, mixed> $window */

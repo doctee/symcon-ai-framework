@@ -2,6 +2,7 @@
   "$schema": "https://www.symcon.de/assets/files/validation/localeSchema.json",
   "translations": {
     "de": {
+      "Delay after kernel start in seconds": "Verzögerung nach Dienststart in Sekunden",
       "Open-Meteo Solar Forecast": "Open-Meteo Solarvorhersage",
       "Open-Meteo Weather instance": "Open-Meteo-Wetterinstanz",
       "Forecast days": "Vorhersagetage",

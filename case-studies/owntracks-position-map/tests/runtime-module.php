@@ -6,6 +6,7 @@ const KR_INIT = 10102;
 const KR_READY = 10103;
 const IPS_KERNELSTARTED = 10001;
 const IS_ACTIVE = 102;
+const IS_INACTIVE = 104;
 const INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN = 2;
 
 abstract class IPSModuleStrict
@@ -80,6 +81,24 @@ abstract class IPSModuleStrict
     protected function RegisterPropertyBoolean(string $name, bool $value): void
     {
         $this->properties[$name] ??= $value;
+    }
+
+    /** @var array<string, int> */
+    private array $integerAttributes = [];
+
+    protected function RegisterAttributeInteger(string $ident, int $default): void
+    {
+        $this->integerAttributes[$ident] ??= $default;
+    }
+
+    protected function ReadAttributeInteger(string $ident): int
+    {
+        return $this->integerAttributes[$ident];
+    }
+
+    protected function WriteAttributeInteger(string $ident, int $value): void
+    {
+        $this->integerAttributes[$ident] = $value;
     }
 
     protected function RegisterAttributeString(string $name, string $value): void
@@ -298,6 +317,12 @@ function SAEFLOCATION_GetDescriptor(int $instanceId): string
     $GLOBALS['ownTracksRuntimeFake']['descriptorCalls'][] = $instanceId;
     if (IPS_GetKernelRunlevel() !== KR_READY) {
         throw new RuntimeException('Location module has not initialized yet.');
+    }
+    if ($instanceId === ($GLOBALS['ownTracksRuntimeFake']['unavailableLocation'] ?? null)) {
+        if ($GLOBALS['ownTracksRuntimeFake']['emptyDescriptor'] ?? false) {
+            return '';
+        }
+        throw new RuntimeException('Location did not answer.');
     }
     $descriptors = $GLOBALS['ownTracksRuntimeFake']['locationDescriptors'] ?? [];
     $descriptor = is_array($descriptors)
@@ -672,18 +697,120 @@ $startupModule->MessageSink(1, 1234, IPS_KERNELSTARTED, []);
 runtimeCheck($startupModule->testTimers['StartupRecovery'] === 0, 'Non-kernel message armed recovery.');
 $GLOBALS['ownTracksRuntimeFake']['kernelRunlevel'] = KR_READY;
 $startupModule->MessageSink(2, 0, IPS_KERNELSTARTED, []);
-runtimeCheck($startupModule->testTimers['StartupRecovery'] === 5000, 'Recovery was not scheduled.');
+runtimeCheck($startupModule->testTimers['StartupRecovery'] === 120000, 'The map must start at its fixed 120-second slot.');
 runtimeCheck(
     count($GLOBALS['ownTracksRuntimeFake']['descriptorCalls'] ?? []) === $beforeDescriptors,
     'Synchronous kernel message called another module.'
 );
-$startupModule->ProcessStartupRecovery();
+$startupModule->testNow += 120;
+$startupModule->ProcessScheduledStartup();
 runtimeCheck(
     $startupModule->testStatus() === IS_ACTIVE
         && $startupModule->testTimers['StartupRecovery'] === 0
         && ($startupModule->testLastUpdate()['action'] ?? null) === 'bootstrap',
     'Deferred startup did not initialize once and disarm its timer.'
 );
+// Production slot with synthetic targets and a controllable clock.
+$originalReferences = $startupModule->testReferences();
+$persistedReferences = $startupModule->testAttribute('RegisteredReferences');
+runtimeCheck(
+    $startupModule->testTimerScripts['StartupRecovery'] === 'SAEFOTPM_ProcessScheduledStartup($_IPS["TARGET"]);',
+    'Recovery timer must dispatch the guarded scheduled entry point.'
+);
+$startupModule->MessageSink(3, 0, IPS_KERNELSTARTED, []);
+runtimeCheck($startupModule->testTimers['StartupRecovery'] === 120000, 'Map did not use configured slot.');
+$GLOBALS['ownTracksRuntimeFake']['unavailableLocation'] = $southLocationID;
+$startupModule->testNow += 119;
+$calls = count($GLOBALS['ownTracksRuntimeFake']['descriptorCalls']);
+$startupModule->ProcessScheduledStartup();
+runtimeCheck(count($GLOBALS['ownTracksRuntimeFake']['descriptorCalls']) === $calls, 'Early callback read a location.');
+$startupModule->testNow++;
+$startupModule->ProcessScheduledStartup();
+runtimeCheck(
+    $startupModule->testTimers['StartupRecovery'] === 60000 && $startupModule->testStatus() === IS_INACTIVE
+        && $startupModule->testReferences() === $originalReferences
+        && $startupModule->testAttribute('RegisteredReferences') === $persistedReferences,
+    'First unavailable location should retain references and schedule one retry.'
+);
+$startupModule->MessageSink(4, 0, IPS_KERNELSTARTED, []);
+$startupModule->testNow += 60;
+$GLOBALS['ownTracksRuntimeFake']['emptyDescriptor'] = true;
+$startupModule->ProcessScheduledStartup();
+runtimeCheck($startupModule->testTimers['StartupRecovery'] === 120000, 'Missing second retry.');
+unset($GLOBALS['ownTracksRuntimeFake']['unavailableLocation'], $GLOBALS['ownTracksRuntimeFake']['emptyDescriptor']);
+$startupModule->testNow += 120;
+$startupModule->ProcessScheduledStartup();
+runtimeCheck(
+    $startupModule->testStatus() === IS_ACTIVE && $startupModule->testTimers['StartupRecovery'] === 0
+        && $startupModule->testReferences() === $originalReferences
+        && $startupModule->testLastUpdate()['action'] === 'bootstrap',
+    'Delayed second target did not recover and disarm the timer.'
+);
+
+$startupModule->MessageSink(5, 0, IPS_KERNELSTARTED, []);
+$GLOBALS['ownTracksRuntimeFake']['unavailableLocation'] = $southLocationID;
+foreach ([120, 60, 120] as $delay) {
+    $startupModule->testNow += $delay;
+    $startupModule->ProcessScheduledStartup();
+}
+runtimeCheck(
+    $startupModule->testStatus() === 200 && $startupModule->testTimers['StartupRecovery'] === 0
+        && $startupModule->testReferences() === $originalReferences
+        && $startupModule->testLastUpdate()['action'] === 'configurationError'
+        && count($GLOBALS['ownTracksRuntimeFake']['logs']) === 1
+        && str_contains($GLOBALS['ownTracksRuntimeFake']['logs'][0]['message'], 'class=location_unavailable'),
+    'Exhaustion must stop after three attempts and report the location failure once.'
+);
+$calls = count($GLOBALS['ownTracksRuntimeFake']['descriptorCalls']);
+$startupModule->testNow += 600;
+$startupModule->ProcessScheduledStartup();
+runtimeCheck(count($GLOBALS['ownTracksRuntimeFake']['descriptorCalls']) === $calls, 'Disarmed callback retried.');
+unset($GLOBALS['ownTracksRuntimeFake']['unavailableLocation']);
+$startupModule->ProcessStartupRecovery();
+runtimeCheck($startupModule->testStatus() === IS_ACTIVE, 'Explicit recovery must work after exhaustion.');
+
+// A cold start must build the complete reference set once both targets answer.
+$coldMap = new TestOwnTracksPositionMapCandidate();
+$coldMap->Create();
+$coldMap->testSetProperty('Sources', json_encode(runtimeSources(), JSON_THROW_ON_ERROR));
+$coldMap->testSetProperty('ExternalAnchorID', 5101);
+$coldMap->testSetProperty('EtaTargetLocations', $startupModule->testProperty('EtaTargetLocations'));
+$GLOBALS['ownTracksRuntimeFake']['kernelRunlevel'] = KR_INIT;
+$coldMap->ApplyChanges();
+$GLOBALS['ownTracksRuntimeFake']['kernelRunlevel'] = KR_READY;
+$GLOBALS['ownTracksRuntimeFake']['unavailableLocation'] = $southLocationID;
+$coldMap->MessageSink(5, 0, IPS_KERNELSTARTED, []);
+$coldMap->testNow += 120;
+$coldMap->ProcessScheduledStartup();
+runtimeCheck(
+    $coldMap->testStatus() === IS_INACTIVE && $coldMap->testReferences() === []
+        && $coldMap->testLastUpdate() === [] && $coldMap->testTimers['StartupRecovery'] === 60000,
+    'Cold start published a partial map before the second target answered.'
+);
+unset($GLOBALS['ownTracksRuntimeFake']['unavailableLocation']);
+$coldMap->testNow += 60;
+$coldMap->ProcessScheduledStartup();
+runtimeCheck(
+    $coldMap->testStatus() === IS_ACTIVE && $coldMap->testTimers['StartupRecovery'] === 0
+        && $coldMap->testReferences() === [3101, 3102, 3103, 5101, 5102, 6101, 6102]
+        && $coldMap->testLastUpdate()['action'] === 'bootstrap'
+        && count($coldMap->testLastUpdate()['sources']) === 3,
+    'Cold recovery did not register all seven references and publish the three-source map.'
+);
+
+$validDescriptor = $GLOBALS['ownTracksRuntimeFake']['locationDescriptors'][$southLocationID];
+$GLOBALS['ownTracksRuntimeFake']['locationDescriptors'][$southLocationID] = ['success' => false, 'code' => 'configuration_invalid'];
+$startupModule->MessageSink(6, 0, IPS_KERNELSTARTED, []);
+$startupModule->testNow += 120;
+$startupModule->ProcessScheduledStartup();
+runtimeCheck(
+    $startupModule->testStatus() === 200 && $startupModule->testTimers['StartupRecovery'] === 0
+        && count($GLOBALS['ownTracksRuntimeFake']['logs']) === 2,
+    'Invalid descriptor started an availability retry.'
+);
+$GLOBALS['ownTracksRuntimeFake']['locationDescriptors'][$southLocationID] = $validDescriptor;
+$GLOBALS['ownTracksRuntimeFake']['logs'] = [];
+
 $GLOBALS['ownTracksRuntimeFake']['activeModule'] = $module;
 
 runtimeCheck($module->testApplyCalls() === 1, 'Parent ApplyChanges was not called.');

@@ -797,7 +797,7 @@ $scaffoldInstances[2001] = [
 ];
 $scaffoldLocationModules[2001] = $sharedLocation;
 
-$weather = new OpenMeteoWeather();
+$weather = new TestOpenMeteoWeather();
 $weather->Create();
 $weather->ApplyChanges();
 scaffoldCheck($weather->testStatus() === 104, 'Unconfigured weather scaffold must be inactive.');
@@ -911,7 +911,7 @@ $weather->testSetProperty('Longitude', 11.0);
 $weather->ApplyChanges();
 scaffoldCheck($weather->testStatus() === 102, 'Valid weather module must become active.');
 scaffoldCheck(
-    $weather->testTimerInterval('UpdateData') === 3600000,
+    $weather->testTimerInterval('UpdateData') === 88000,
     'Weather polling interval differs.'
 );
 $weather->testSetProperty('EnableAutomaticUpdates', false);
@@ -1144,7 +1144,7 @@ scaffoldCheck(($failure['code'] ?? null) === 'transport_error', 'Failure classif
 scaffoldCheck($runtimeWeather->testReadValue('DataState') === 4, 'Last-good failure must warn.');
 scaffoldCheck($runtimeWeather->testReadValue('Temperature') === 10.0, 'Last-good value was cleared.');
 scaffoldCheck(
-    $runtimeWeather->testTimerInterval('UpdateData') === 300000,
+    $runtimeWeather->testTimerInterval('UpdateData') >= 300000 && $runtimeWeather->testTimerInterval('UpdateData') <= 310000,
     'First retry interval differs.'
 );
 
@@ -1153,7 +1153,7 @@ $runtimeWeather->testQueueResponse(false);
 $runtimeWeather->UpdateData();
 scaffoldCheck($runtimeWeather->testReadValue('DataState') === 3, 'Old last-good data must be stale.');
 scaffoldCheck(
-    $runtimeWeather->testTimerInterval('UpdateData') === 900000,
+    $runtimeWeather->testTimerInterval('UpdateData') >= 900000 && $runtimeWeather->testTimerInterval('UpdateData') <= 910000,
     'Second retry interval differs.'
 );
 
@@ -1737,13 +1737,13 @@ scaffoldConfigureSolar($automaticSolar, 1001);
 $automaticSolar->testSetProperty('EnableAutomaticUpdates', true);
 $automaticSolar->ApplyChanges();
 scaffoldCheck(
-    $automaticSolar->testTimerInterval('UpdateData') === 3600000,
+    $automaticSolar->testTimerInterval('UpdateData') === 1888000,
     'Automatic solar polling interval differs.'
 );
 $automaticSolar->testQueueResponse(false);
 $automaticSolar->UpdateData();
 scaffoldCheck(
-    $automaticSolar->testTimerInterval('UpdateData') === 300000,
+    $automaticSolar->testTimerInterval('UpdateData') >= 300000 && $automaticSolar->testTimerInterval('UpdateData') <= 310000,
     'Solar first retry interval differs.'
 );
 
@@ -1924,7 +1924,7 @@ scaffoldCheck(
 scaffoldCheck(($dwdFailure['code'] ?? null) === 'transport_error', 'DWD failure differs.');
 scaffoldCheck($dwdNowcast->testReadValue('DataState') === 4, 'DWD last-good failure must warn.');
 scaffoldCheck(
-    $dwdNowcast->testTimerInterval('UpdateData') === 60000,
+    $dwdNowcast->testTimerInterval('UpdateData') >= 60000 && $dwdNowcast->testTimerInterval('UpdateData') <= 70000,
     'DWD first retry interval differs.'
 );
 $dwdDiagnostics = json_decode($dwdNowcast->GetDiagnosticsJson(), true, 16, JSON_THROW_ON_ERROR);
@@ -2061,6 +2061,55 @@ $dwdNowcast->testSetProperty('ForecastWindowMinutes', 61);
 $dwdNowcast->ApplyChanges();
 scaffoldCheck($dwdNowcast->testStatus() === 200, 'Invalid DWD window did not fail closed.');
 scaffoldCheck($dwdNowcast->testTimerInterval('UpdateData') === 0, 'Invalid DWD timer is enabled.');
+
+// A reload and a delayed poll resolve to the same phase on the period grid.
+$schedule = SAEF\CaseStudy\OpenMeteo\PollingSchedule::class;
+scaffoldCheck($schedule::secondsUntilNextPoll(42, 60, 0) === 88, 'Unexpected synthetic phase.');
+scaffoldCheck($schedule::secondsUntilNextPoll(43, 60, 0) === 2896, 'Independent phases collapsed.');
+scaffoldCheck($schedule::secondsUntilNextPoll(42, 60, 88) === 3600, 'Exact boundary rearmed immediately.');
+scaffoldCheck($schedule::secondsUntilNextPoll(42, 60, 93) === 3595, 'Slow completion moved the phase.');
+scaffoldCheck($schedule::secondsUntilNextPoll(42, 60, 3600 + 80) === 8, 'Reload lost the slot.');
+
+// Independent instances leave the kernel callback before reading a dependency.
+$staggeredInstances = [
+    [new TestOpenMeteoWeather(), 45],
+    [new TestOpenMeteoWeather(), 60],
+    [new TestOpenMeteoSolarForecast(), 80],
+    [new TestOpenMeteoSolarForecast(), 100],
+];
+foreach ($staggeredInstances as [$instance, $seconds]) {
+    $instance->Create();
+    $instance->testSetProperty('StartupDelaySeconds', $seconds);
+    $descriptorCallsBeforeSlot = scaffoldDescriptorCallCount();
+    $instance->MessageSink(1, 0, IPS_KERNELSTARTED, []);
+    scaffoldCheck($instance->testTimerInterval('StartupRecovery') === $seconds * 1000, 'Startup slot differs.');
+    scaffoldCheck(scaffoldDescriptorCallCount() === $descriptorCallsBeforeSlot, 'Slot scheduling read a descriptor.');
+}
+
+// The shared location becomes callable between the kernel notification and the weather slot.
+$lateWeather = new TestOpenMeteoWeather();
+$lateWeather->Create();
+$lateWeather->testSetProperty('StartupDelaySeconds', 45);
+$lateWeather->testSetProperty('LocationInstanceId', 2001);
+$lateWeather->testSetProperty('EnableAutomaticUpdates', true);
+unset($scaffoldLocationModules[2001]);
+$scaffoldKernelRunlevel = KR_INIT;
+$beforeLateWeather = scaffoldDescriptorCallCount();
+$lateWeather->ApplyChanges();
+$scaffoldKernelRunlevel = KR_READY;
+$lateWeather->MessageSink(1, 0, IPS_KERNELSTARTED, []);
+scaffoldCheck(
+    scaffoldDescriptorCallCount() === $beforeLateWeather && $lateWeather->testTimerInterval('StartupRecovery') === 45000,
+    'Weather accessed the unavailable dependency before its slot.'
+);
+$scaffoldLocationModules[2001] = $sharedLocation;
+$lateWeather->ProcessStartupRecovery();
+scaffoldCheck(
+    scaffoldDescriptorCallCount() > $beforeLateWeather && $lateWeather->testStatus() === 102
+    && $lateWeather->testReferences() === [2001] && $lateWeather->testTimerInterval('StartupRecovery') === 0
+    && $lateWeather->testTimerInterval('UpdateData') > 0,
+    'Weather did not start normal polling when the location became ready before its slot.'
+);
 
 // Simulate early ApplyChanges followed by the kernel-ready notification.
 foreach ([new TestOpenMeteoWeather(), new TestDwdPrecipitationNowcast(), new TestOpenMeteoSolarForecast()] as $bootModule) {
