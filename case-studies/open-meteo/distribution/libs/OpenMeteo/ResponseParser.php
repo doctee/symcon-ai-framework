@@ -140,47 +140,81 @@ final class ResponseParser
 
         $result = [];
         foreach ($fields as $field) {
-            $values = $section[$field] ?? null;
-            if (!is_array($values) || count($values) !== count($times)) {
-                throw new UnexpectedValueException(
-                    sprintf('Open-Meteo field "%s" length differs from time.', $field)
-                );
-            }
-            $unit = self::unit($units, $field);
-            $points = [];
-            foreach ($times as $index => $timestamp) {
-                $rawValue = $values[$index] ?? null;
-                if ($rawValue === null && FieldCatalog::permitsNullGap($sectionName, $field)) {
-                    continue;
-                }
-                $value = self::numericValue($rawValue, $field);
-                $semantics = FieldCatalog::semantics($sectionName, $field);
-                [$validFrom, $validTo] = self::bounds(
+            try {
+                $result[$field] = self::parseSeries(
+                    $section,
+                    $units,
+                    $times,
                     $sectionName,
-                    $semantics,
-                    $timestamp,
+                    $field,
                     $timezone,
                     $utcOffsetSeconds
                 );
-                $points[] = new ForecastPoint(
-                    $field,
-                    $unit,
-                    $semantics,
-                    $timestamp,
-                    $validFrom,
-                    $validTo,
-                    $value
-                );
+            } catch (UnexpectedValueException $exception) {
+                $unit = FieldCatalog::informationalSeriesUnit($sectionName, $field);
+                if ($unit === null) {
+                    throw $exception;
+                }
+                $result[$field] = new ForecastSeries($field, $unit, []);
             }
-            if ($points === []) {
-                throw new UnexpectedValueException(
-                    sprintf('Open-Meteo field "%s" contains no usable values.', $field)
-                );
-            }
-            $result[$field] = new ForecastSeries($field, $unit, $points);
         }
 
         return $result;
+    }
+
+    /**
+     * @param array<string, mixed> $section
+     * @param array<string, mixed> $units
+     * @param list<int> $times
+     */
+    private static function parseSeries(
+        array $section,
+        array $units,
+        array $times,
+        string $sectionName,
+        string $field,
+        string $timezone,
+        int $utcOffsetSeconds
+    ): ForecastSeries {
+        $values = $section[$field] ?? null;
+        if (!is_array($values) || count($values) !== count($times)) {
+            throw new UnexpectedValueException(
+                sprintf('Open-Meteo field "%s" length differs from time.', $field)
+            );
+        }
+        $unit = self::unit($units, $field);
+        $points = [];
+        foreach ($times as $index => $timestamp) {
+            $rawValue = $values[$index] ?? null;
+            if ($rawValue === null && FieldCatalog::permitsNullGap($sectionName, $field)) {
+                continue;
+            }
+            $value = self::numericValue($rawValue, $field);
+            $semantics = FieldCatalog::semantics($sectionName, $field);
+            [$validFrom, $validTo] = self::bounds(
+                $sectionName,
+                $semantics,
+                $timestamp,
+                $timezone,
+                $utcOffsetSeconds
+            );
+            $points[] = new ForecastPoint(
+                $field,
+                $unit,
+                $semantics,
+                $timestamp,
+                $validFrom,
+                $validTo,
+                $value
+            );
+        }
+        if ($points === []) {
+            throw new UnexpectedValueException(
+                sprintf('Open-Meteo field "%s" contains no usable values.', $field)
+            );
+        }
+
+        return new ForecastSeries($field, $unit, $points);
     }
 
     /**

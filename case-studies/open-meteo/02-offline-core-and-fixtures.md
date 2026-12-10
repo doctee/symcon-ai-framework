@@ -73,13 +73,15 @@ complete private request URLs.
 ## Parser and Interval Boundary
 
 A response candidate is rejected before publication if JSON or provider
-metadata is invalid, a requested field or unit is absent, parallel arrays
+metadata is invalid, a required field or unit is absent, required parallel arrays
 differ in length, timestamps are not strictly increasing, or a required value
 is null, non-numeric or non-finite.
 
 Individual provider `null` gaps are permitted for hourly and daily model fields and are
 omitted from the affected canonical field series while source timestamps remain
-unchanged. An entirely unavailable series is still rejected. Current values
+unchanged. The field catalog identifies hourly visibility as informational. If that field is
+absent, all-null or malformed, the hourly forecast exposes it as an empty list.
+Shared timestamps and other requested series still require valid data. Current values
 remain strict because they feed direct state; a daily field must still contain
 the current local day before public day values can be projected.
 

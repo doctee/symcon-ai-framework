@@ -131,19 +131,31 @@ same(
     $visibilityWithGap->hourly('visibility')->points()[1]->sourceTimestamp(),
     'Visibility timestamps were not preserved across a gap.'
 );
-throws(
-    static fn () => ResponseParser::parse(
-        $mutate(static function (array &$payload): void {
-            $payload['hourly_units']['visibility'] = 'm';
-            $payload['hourly']['visibility'] = [null, null, null];
+$informationalFieldCases = [
+    'all null' => [[null, null, null], 'm'],
+    'absent' => [null, null],
+    'wrong length' => [[9000], 'm'],
+    'wrong unit' => [[9000, 8000, 7000], 's'],
+    'invalid value' => [[9000, 'unavailable', 7000], 'm'],
+];
+foreach ($informationalFieldCases as $case => [$values, $unit]) {
+    $withoutVisibility = ResponseParser::parse(
+        $mutate(static function (array &$payload) use ($values, $unit): void {
+            if ($values !== null) {
+                $payload['hourly']['visibility'] = $values;
+            }
+            if ($unit !== null) {
+                $payload['hourly_units']['visibility'] = $unit;
+            }
         }),
         [],
-        ['visibility'],
+        ['visibility', 'temperature_2m'],
         []
-    ),
-    UnexpectedValueException::class,
-    'An entirely unavailable visibility series must be rejected.'
-);
+    );
+    same([], $withoutVisibility->hourly('visibility')->points(), "Expected empty visibility for $case.");
+    same('m', $withoutVisibility->hourly('visibility')->unit(), "Expected canonical unit for $case.");
+    same(3, $withoutVisibility->hourly('temperature_2m')->count(), "Expected all temperatures for $case.");
+}
 $dailyWithGap = ResponseParser::parse(
     $mutate(static function (array &$payload): void {
         $payload['daily']['temperature_2m_max'][1] = null;
@@ -188,7 +200,7 @@ throws(
             $payload['hourly']['time'][1] = $payload['hourly']['time'][0];
         }),
         [],
-        ['temperature_2m'],
+        ['visibility'],
         []
     ),
     UnexpectedValueException::class,
