@@ -1,0 +1,13 @@
+{
+    "$schema": "https://www.symcon.de/assets/files/validation/moduleSchema.json",
+    "id": "{9D033E16-4BBA-4D38-9260-97E2EB42CC83}",
+    "name": "ActiveLights",
+    "type": 3,
+    "vendor": "SAEF",
+    "aliases": ["SAEF Active Lights"],
+    "url": "https://github.com/doctee/symcon-ai-framework/tree/main/case-studies/active-lights",
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "SAEFAL"
+}

@@ -1,0 +1,16 @@
+{
+    "$schema": "https://www.symcon.de/assets/files/validation/formSchema.json",
+    "elements": [
+        {"type": "Label", "caption": "Explicit lamp catalogue. Actions remain disabled until bindings and OFF scope are reviewed."},
+        {"type": "ValidationTextBox", "name": "Items", "caption": "Catalogue (JSON)"},
+        {"type": "CheckBox", "name": "EnableActions", "caption": "Enable reviewed OFF actions"},
+        {"type": "CheckBox", "name": "EnableAllOff", "caption": "Additionally enable reviewed all-off scope"},
+        {"type": "CheckBox", "name": "ShowUnavailable", "caption": "Show unavailable lights by default"}
+    ],
+    "actions": [],
+    "status": [
+        {"code": 102, "icon": "active", "caption": "Active"},
+        {"code": 104, "icon": "inactive", "caption": "No lights configured"},
+        {"code": 200, "icon": "error", "caption": "Invalid catalogue"}
+    ]
+}

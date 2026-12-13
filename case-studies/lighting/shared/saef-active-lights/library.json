@@ -1,0 +1,11 @@
+{
+    "$schema": "https://www.symcon.de/assets/files/validation/librarySchema.json",
+    "id": "{F1D4F9E1-0C2D-4D8E-B39D-5B65C5CA6AE7}",
+    "author": "SAEF",
+    "name": "SAEF Active Lights",
+    "url": "https://github.com/doctee/symcon-ai-framework/tree/main/case-studies/active-lights",
+    "version": "0.1.0",
+    "build": 0,
+    "date": 0,
+    "compatibility": {"version": "6.2", "date": 1756252800}
+}

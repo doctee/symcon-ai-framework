@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>{{CSS}}</style>
+</head>
+<body style="margin:0;height:100vh">
+<main class="saef-html saef-html__stack lights-viewport" id="lights" aria-label="Lichtübersicht"></main>
+<script>{{JS}}</script>
+<script>
+(() => {
+    const view = ActiveLightsView.mount(document.getElementById('lights'), {{MODEL}},
+        (request) => requestAction('Off', JSON.stringify(request)));
+    window.handleMessage = (data) => view.receive(typeof data === 'string' ? JSON.parse(data) : data);
+    // A read-only SDK refresh keeps explicit freshness evaluation current without module timers.
+    const refresh = setInterval(() => requestAction('Snapshot', ''), 30000);
+    window.addEventListener('pagehide', () => { clearInterval(refresh); view.dispose(); }, { once: true });
+})();
+</script>
+</body>
+</html>

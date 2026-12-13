@@ -1,0 +1,15 @@
+{
+    "$schema": "https://www.symcon.de/assets/files/validation/moduleSchema.json",
+    "id": "{2FF80EE4-4752-4010-92F2-8BAD7562AAD3}",
+    "name": "SAEFControlLight",
+    "type": 3,
+    "vendor": "SAEF",
+    "url": "https://github.com/doctee/symcon-ai-framework",
+    "aliases": [
+        "SAEF ControlLight – Bestandsleuchte"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "SAEFCL"
+}
