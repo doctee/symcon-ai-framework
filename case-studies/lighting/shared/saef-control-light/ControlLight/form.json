@@ -1,0 +1,27 @@
+{
+    "$schema": "https://www.symcon.de/assets/files/validation/formSchema.json",
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "Eine Instanz je bestehender Leuchte. Ohne geprüfte Bindung sind keine Befehle möglich."
+        },
+        {
+            "type": "CheckBox",
+            "name": "Enabled",
+            "caption": "Bedienung freigeben"
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "Binding",
+            "caption": "Geprüfte Objektzuordnung (JSON)"
+        }
+    ],
+    "actions": [],
+    "status": [
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Bindung unvollständig oder ungültig"
+        }
+    ]
+}

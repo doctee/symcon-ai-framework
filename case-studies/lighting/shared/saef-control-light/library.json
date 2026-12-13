@@ -1,0 +1,14 @@
+{
+    "$schema": "https://www.symcon.de/assets/files/validation/librarySchema.json",
+    "id": "{3EDE2E0C-7EB9-49DA-AA90-3D1DC5FA8DBF}",
+    "name": "SAEF ControlLight",
+    "author": "SAEF",
+    "url": "https://github.com/doctee/symcon-ai-framework",
+    "version": "0.1.0",
+    "build": 1,
+    "date": 0,
+    "compatibility": {
+        "version": "6.2",
+        "date": 1756684800
+    }
+}
