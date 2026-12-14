@@ -44,6 +44,7 @@ use SAEF\CaseStudy\OpenMeteo\LocationDefinition;
  */
 class DwdPrecipitationNowcast extends IPSModule
 {
+    private const LOCATION_UNAVAILABLE = 71001;
     private const STATUS_ACTIVE = 102;
     private const STATUS_INACTIVE = 104;
     private const STATUS_CONFIGURATION_ERROR = 200;
@@ -78,6 +79,8 @@ class DwdPrecipitationNowcast extends IPSModule
     {
         parent::Create();
 
+        $this->RegisterPropertyInteger('StartupDelaySeconds', 5);
+        $this->RegisterAttributeInteger('StartupAttempt', 0);
         $this->RegisterPropertyInteger('LocationInstanceId', 0);
         $this->RegisterPropertyInteger('ForecastWindowMinutes', 60);
         $this->RegisterPropertyFloat('RainThresholdMmPerHour', 0.1);
@@ -105,7 +108,13 @@ class DwdPrecipitationNowcast extends IPSModule
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
+        $this->WriteAttributeInteger('StartupAttempt', 0);
 
+        $this->configure(0);
+    }
+
+    private function configure(int $attempt): void
+    {
         Profiles::ensure();
         $this->registerVariables();
         $this->migrateNowcastChartName();
@@ -129,22 +138,33 @@ class DwdPrecipitationNowcast extends IPSModule
         }
 
         try {
-            $this->requestConfiguration();
+            $location = $this->requestConfiguration();
+            $hash = $this->configurationHash($location);
             $this->validateRuntimePolicy();
             $this->reconcileLocationReference($locationInstanceId);
-            $state = $this->runtimeState();
+            $state = $this->runtimeState($hash);
             $this->writeRuntimeState($state);
-            $cache = $this->readCache();
+            $cache = $this->readCache($hash);
             if ($cache === null) {
                 $this->resetDomainValues();
             } else {
-                $this->publishNowcastChart($cache);
+                $this->publishNowcastChart($cache, $location['timezone']);
             }
-            $this->publishOperationalState($state, $this->currentTimestamp());
+            $this->publishOperationalState($state, $this->currentTimestamp(), (int) ($cache['productTime'] ?? 0));
             $this->scheduleInitialPolling();
             $this->SetStatus(self::STATUS_ACTIVE);
-        } catch (Throwable) {
+        } catch (Throwable $error) {
             $this->SetTimerInterval('UpdateData', 0);
+            if (
+                $error instanceof RuntimeException && $error->getCode() === self::LOCATION_UNAVAILABLE
+                && $attempt > 0 && $attempt < 3
+            ) {
+                $this->WriteAttributeInteger('StartupAttempt', $attempt + 1);
+                $this->SetTimerInterval('StartupRecovery', $attempt * 60000);
+                $this->SetStatus(self::STATUS_INACTIVE);
+
+                return;
+            }
             $this->SetValue('DataState', 5);
             $this->SetStatus(self::STATUS_CONFIGURATION_ERROR);
         }
@@ -159,14 +179,20 @@ class DwdPrecipitationNowcast extends IPSModule
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
     {
         if ($SenderID === 0 && $Message === IPS_KERNELSTARTED) {
-            $this->SetTimerInterval('StartupRecovery', 5000);
+            $seconds = max(1, min(600, $this->ReadPropertyInteger('StartupDelaySeconds')));
+            $this->WriteAttributeInteger('StartupAttempt', 1);
+            $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
         }
     }
 
     public function ProcessStartupRecovery(): void
     {
         $this->SetTimerInterval('StartupRecovery', 0);
-        $this->ApplyChanges();
+        $attempt = $this->ReadAttributeInteger('StartupAttempt');
+        $this->WriteAttributeInteger('StartupAttempt', 0);
+        if ($attempt >= 1 && $attempt <= 3 && IPS_GetKernelRunlevel() === KR_READY) {
+            $this->configure($attempt);
+        }
     }
 
     public function UpdateData(): string
@@ -202,7 +228,14 @@ class DwdPrecipitationNowcast extends IPSModule
 
     public function GetForecastJson(): string
     {
-        $cache = $this->readCache();
+        try {
+            $cache = $this->readCache();
+        } catch (Throwable $error) {
+            return $this->result(
+                false,
+                $error->getCode() === self::LOCATION_UNAVAILABLE ? 'location_unavailable' : 'configuration_invalid'
+            );
+        }
         if ($cache === null) {
             return $this->result(false, 'cache_empty');
         }
@@ -447,11 +480,11 @@ class DwdPrecipitationNowcast extends IPSModule
     }
 
     /** @return RuntimeState */
-    private function runtimeState(): array
+    private function runtimeState(?string $hash = null): array
     {
         return ForecastStateReducer::fromJson(
             $this->ReadAttributeString('RuntimeState'),
-            $this->configurationHash(),
+            $hash ?? $this->configurationHash(),
             self::MAX_RETRY_STEP
         );
     }
@@ -478,7 +511,7 @@ class DwdPrecipitationNowcast extends IPSModule
     }
 
     /** @param RuntimeState $state */
-    private function publishOperationalState(array $state, int $now): void
+    private function publishOperationalState(array $state, int $now, ?int $productTime = null): void
     {
         $state = ForecastStateReducer::evaluateFreshness(
             $state,
@@ -494,7 +527,7 @@ class DwdPrecipitationNowcast extends IPSModule
             ? 0
             : max(0, intdiv($now - $state['lastSuccess'], 60));
         $this->SetValue('ForecastAgeMinutes', $age);
-        $productTime = (int) $this->testCacheValue('productTime', 0);
+        $productTime ??= (int) $this->testCacheValue('productTime', 0);
         $this->SetValue('ProductAgeMinutes', $productTime <= 0 ? 0 : max(0, intdiv($now - $productTime, 60)));
     }
 
@@ -585,10 +618,11 @@ class DwdPrecipitationNowcast extends IPSModule
         );
     }
 
-    private function configurationHash(): string
+    /** @param null|array{key: string, latitude: float, longitude: float, timezone: string, elevation: ?float} $location */
+    private function configurationHash(?array $location = null): string
     {
         return SAEF_CreateConfigurationHash([
-            'location' => $this->requestConfiguration(),
+            'location' => $location ?? $this->requestConfiguration(),
             'forecastWindowMinutes' => $this->ReadPropertyInteger('ForecastWindowMinutes'),
             'rainThresholdMmPerHour' => $this->ReadPropertyFloat('RainThresholdMmPerHour'),
         ]);
@@ -606,7 +640,7 @@ class DwdPrecipitationNowcast extends IPSModule
             throw new InvalidArgumentException('Shared location instance has an incompatible module type.');
         }
 
-        $descriptorJson = SAEFLOCATION_GetDescriptor($instanceId);
+        $descriptorJson = $this->locationJson($instanceId);
         if (strlen($descriptorJson) > self::MAXIMUM_LOCATION_DESCRIPTOR_BYTES) {
             throw new InvalidArgumentException('Shared location descriptor is too large.');
         }
@@ -748,12 +782,12 @@ class DwdPrecipitationNowcast extends IPSModule
     }
 
     /** @param array<string, mixed> $cache */
-    private function publishNowcastChart(array $cache): void
+    private function publishNowcastChart(array $cache, ?string $timezone = null): void
     {
-        $location = $this->requestConfiguration();
+        $timezone ??= $this->requestConfiguration()['timezone'];
         $this->SetValue(
             'NowcastChart',
-            NowcastHtmlRenderer::render($cache, $location['timezone'], $this->chartLabels())
+            NowcastHtmlRenderer::render($cache, $timezone, $this->chartLabels())
         );
     }
 
@@ -778,7 +812,7 @@ class DwdPrecipitationNowcast extends IPSModule
     }
 
     /** @return null|array<string, mixed> */
-    private function readCache(): ?array
+    private function readCache(?string $hash = null): ?array
     {
         try {
             $cache = json_decode(
@@ -792,7 +826,7 @@ class DwdPrecipitationNowcast extends IPSModule
         }
         if (
             !is_array($cache)
-            || ($cache['configurationHash'] ?? null) !== $this->configurationHash()
+            || ($cache['configurationHash'] ?? null) !== ($hash ?? $this->configurationHash())
             || !is_array($cache['points'] ?? null)
             || !is_array($cache['windowPoints'] ?? null)
             || !is_array($cache['summary'] ?? null)
@@ -835,5 +869,26 @@ class DwdPrecipitationNowcast extends IPSModule
     protected function currentTimestamp(): int
     {
         return time();
+    }
+
+    private function locationJson(int $id): string
+    {
+        try {
+            // The kernel can also return false when it drops a nested module call.
+            $json = SAEFLOCATION_GetDescriptor($id);
+        } catch (Throwable $error) {
+            throw new RuntimeException('Location call failed.', self::LOCATION_UNAVAILABLE, $error);
+        }
+
+        return $this->requireLocationResponse($json);
+    }
+
+    private function requireLocationResponse(mixed $json): string
+    {
+        if (!is_string($json) || trim($json) === '') {
+            throw new RuntimeException('Location did not respond.', self::LOCATION_UNAVAILABLE);
+        }
+
+        return $json;
     }
 }

@@ -7,14 +7,14 @@
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/form.json",
             "target": "DwdPrecipitationNowcast/form.json",
-            "sha256": "fa2d36d3d48844c1eaea901678c8456c588199e84344153ac861849c35f9f7c6",
-            "bytes": 1802
+            "sha256": "72077abcd1646872ab4a281d7561cbea13b29d09ed73d8edd476f0d441c883f3",
+            "bytes": 1980
         },
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/locale.json",
             "target": "DwdPrecipitationNowcast/locale.json",
-            "sha256": "2b018b3e040a9a3e4a22007bed15dc6942802dd19bab48044e8f172d07de509b",
-            "bytes": 1332
+            "sha256": "462f7c6af0ded285f7e1f45307f68be7be970004eb0fb658a00f0757cc4e352a",
+            "bytes": 1422
         },
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/module.json",
@@ -25,8 +25,8 @@
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/module.php",
             "target": "DwdPrecipitationNowcast/module.php",
-            "sha256": "1172a2063d775595c1377d3e36b478e6e1dfc8818fc6656d0cd7fc6aae24f637",
-            "bytes": 32145
+            "sha256": "f6b9223cfdc36e419c43388a3b5a0fd1f1a3b45c7212c1c0acad80bb255e03d1",
+            "bytes": 34654
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/form.json",
@@ -103,7 +103,7 @@
         {
             "source": "case-studies/open-meteo/distribution/library.json",
             "target": "library.json",
-            "sha256": "11776625a8439809340459f7b80febd7f8a762b617af1bb86198ba9fef9bf9d3",
+            "sha256": "a5ac2e2c5e26a3dfa8aba43f9914b9da115d3ab4ce7ad9b62bc10fd03e28e213",
             "bytes": 338
         },
         {
@@ -263,7 +263,7 @@
             "bytes": 3308
         }
     ],
-    "filesetSha256": "794fe35e7c0fd7282e53d7f6772806559f402ffcbff2ffb8cf487868ab54d06b",
+    "filesetSha256": "5133d2c8d53b40a7601beb81dbc6ce372c73a194021090552eff549a28b30589",
     "builderVersion": "1.0.0",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",

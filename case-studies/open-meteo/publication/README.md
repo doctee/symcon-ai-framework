@@ -45,6 +45,15 @@ does not authorize productive location, PV or consumer configuration.
 
 ## Integrity
 
+### 0.8.17 — DWD startup recovery
+
+DWD instances can delay initialization by 1 to 600 seconds after kernel
+startup (default 5). A temporarily unavailable shared location is retried
+after 60 and then 120 seconds. Invalid descriptors fail immediately.
+Initialization reuses a single descriptor for state and cache validation.
+The forecast reader reports an unavailable location without exposing
+unverified cached data. Regular polling intervals are unchanged.
+
 ### 0.8.16 — float horizon-loss profile
 
 `CurrentHorizonLossPercent` now uses the float profile `OPENMETEO.Percent`
