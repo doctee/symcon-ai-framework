@@ -24,7 +24,7 @@ try {
     $openCandidate = buildModulePublicationCandidate($projectRoot, $openContract);
     modulePublicationTestSame(47, count($openCandidate['files']), 'Open-Meteo inventory differs.');
     modulePublicationTestSame(
-        '87133c577f07cdb35b4081b178126187bbb50c8e9fb67684e29542af7e355a56',
+        'f2f9fa2232b832250eb3f9e73dbd68622ca9bf87ab27f600fe38c59717520e7c',
         $openCandidate['publicationSha256'],
         'Open-Meteo publication compatibility hash differs.'
     );
