@@ -15,8 +15,8 @@
     "pullRequest": {
       "repository": "doctee/saef-storage-heater",
       "base": "main",
-      "title": "feat: accept filtered heating power in watts",
-      "body": "Normalize hourly and raw archive power to kW and freeze the input unit with each new observation. Existing records default to kW.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
+      "title": "fix: resolve boolean archive ties and compare local weather offsets",
+      "body": "Resolve simultaneous binary records by duration and retain a prospective weather comparison alongside the unchanged daily estimate.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
       "integrationConfirmation": "merge-doctee-saef-storage-heater-pr"
     }
   },
