@@ -2,6 +2,7 @@
   "$schema": "https://www.symcon.de/assets/files/validation/localeSchema.json",
   "translations": {
     "de": {
+      "Delay after kernel start in seconds": "Verzögerung nach Kernelstart in Sekunden",
       "DWD Precipitation Nowcast": "DWD-Niederschlags-Nowcast",
       "Shared location instance": "Gemeinsame Standortinstanz",
       "Evaluation window in minutes": "Auswertungsfenster in Minuten",

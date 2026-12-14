@@ -637,6 +637,15 @@ function IPS_LogMessage(string $sender, string $message): void
 
 function SAEFLOCATION_GetDescriptor(int $instanceId): string
 {
+    if (isset($GLOBALS['scaffoldDescriptorOverride'])) {
+        ++$GLOBALS['scaffoldDescriptorCalls'];
+
+        if ($GLOBALS['scaffoldDescriptorOverride'] === false) {
+            throw new RuntimeException('Nested module call dropped.');
+        }
+
+        return $GLOBALS['scaffoldDescriptorOverride'];
+    }
     ++$GLOBALS['scaffoldDescriptorCalls'];
     global $scaffoldLocationModules;
 
@@ -1899,6 +1908,20 @@ scaffoldCheck(
     count($dwdForecast['data']['points'] ?? []) === 24,
     'DWD full native horizon differs.'
 );
+$callsBeforeApply = scaffoldDescriptorCallCount();
+$dwdNowcast->ApplyChanges();
+scaffoldCheck(scaffoldDescriptorCallCount() === $callsBeforeApply + 1, 'DWD read the same location twice.');
+$GLOBALS['scaffoldDescriptorOverride'] = false;
+$drop = json_decode($dwdNowcast->GetForecastJson(), true, 64, JSON_THROW_ON_ERROR);
+scaffoldCheck(
+    ($drop['success'] ?? null) === false && ($drop['code'] ?? null) === 'location_unavailable',
+    'Dropped nested call did not return a structured failure.'
+);
+unset($GLOBALS['scaffoldDescriptorOverride']);
+scaffoldCheck(
+    json_decode($dwdNowcast->GetForecastJson(), true, 64, JSON_THROW_ON_ERROR) === $dwdForecast,
+    'Temporary location failure damaged the forecast.'
+);
 $capturedOuterWarnings = 0;
 $logCountBeforeTransientFailure = count($scaffoldLogMessages);
 set_error_handler(static function () use (&$capturedOuterWarnings): bool {
@@ -2110,6 +2133,51 @@ scaffoldCheck(
     && $lateWeather->testTimerInterval('UpdateData') > 0,
     'Weather did not start normal polling when the location became ready before its slot.'
 );
+
+foreach ([30, 37] as $slot) {
+    $radar = new TestDwdPrecipitationNowcast();
+    $radar->Create();
+    $radar->testSetProperty('StartupDelaySeconds', $slot);
+    $radar->testSetProperty('LocationInstanceId', 2001);
+    $radar->ApplyChanges();
+    $scaffoldKernelRunlevel = KR_INIT;
+    $radar->ApplyChanges();
+    $scaffoldKernelRunlevel = KR_READY;
+    $radar->MessageSink(1, 0, IPS_KERNELSTARTED, []);
+    scaffoldCheck($radar->testTimerInterval('StartupRecovery') === $slot * 1000, 'Wrong radar startup slot.');
+    unset($scaffoldLocationModules[2001]);
+    $radar->ProcessStartupRecovery();
+    scaffoldCheck(
+        $radar->testStatus() === 104 && $radar->testTimerInterval('StartupRecovery') === 60000
+        && $radar->testReferences() === [2001] && $radar->testTimerInterval('UpdateData') === 0,
+        'First radar recovery attempt did not wait safely.'
+    );
+    $scaffoldLocationModules[2001] = $sharedLocation;
+    $GLOBALS['scaffoldDescriptorOverride'] = false;
+    $radar->ProcessStartupRecovery();
+    scaffoldCheck($radar->testTimerInterval('StartupRecovery') === 120000, 'Second retry delay differs.');
+    unset($GLOBALS['scaffoldDescriptorOverride']);
+    $radar->ProcessStartupRecovery();
+    scaffoldCheck(
+        $radar->testStatus() === 102 && $radar->testTimerInterval('StartupRecovery') === 0
+        && $radar->testTimerInterval('UpdateData') > 0,
+        'Delayed location did not restore radar polling.'
+    );
+    foreach (['' => 3, '{"success":false}' => 1, '{' => 1] as $descriptor => $limit) {
+        $GLOBALS['scaffoldDescriptorOverride'] = $descriptor;
+        $calls = scaffoldDescriptorCallCount();
+        $radar->MessageSink(1, 0, IPS_KERNELSTARTED, []);
+        for ($i = 0; $i < 4; ++$i) {
+            $radar->ProcessStartupRecovery();
+        }
+        scaffoldCheck(
+            scaffoldDescriptorCallCount() === $calls + $limit && $radar->testStatus() === 200
+            && $radar->testTimerInterval('StartupRecovery') === 0 && $radar->testTimerInterval('UpdateData') === 0,
+            'Invalid or missing location did not stop at its retry limit.'
+        );
+    }
+    unset($GLOBALS['scaffoldDescriptorOverride']);
+}
 
 // Simulate early ApplyChanges followed by the kernel-ready notification.
 foreach ([new TestOpenMeteoWeather(), new TestDwdPrecipitationNowcast(), new TestOpenMeteoSolarForecast()] as $bootModule) {

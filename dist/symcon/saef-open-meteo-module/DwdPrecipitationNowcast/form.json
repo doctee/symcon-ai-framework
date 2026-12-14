@@ -2,6 +2,13 @@
   "$schema": "https://www.symcon.de/assets/files/validation/formSchema.json",
   "elements": [
     {
+      "type": "NumberSpinner",
+      "name": "StartupDelaySeconds",
+      "caption": "Delay after kernel start in seconds",
+      "minimum": 1,
+      "maximum": 600
+    },
+    {
       "type": "SelectInstance",
       "name": "LocationInstanceId",
       "caption": "Shared location instance",
