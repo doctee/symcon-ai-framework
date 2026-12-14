@@ -138,7 +138,7 @@ function AC_GetLoggedValues(int $a, int $id, int $from, int $to, int $limit): ar
         usort($rows, static fn(array $a, array $b): int => $b['TimeStamp'] <=> $a['TimeStamp']);
         return array_slice($rows, 0, $limit);
     }
-    return $limit === 1 ? [['TimeStamp' => $to - 1, 'Value' => $id !== 20]] : [];
+    return $limit <= 2 ? [['TimeStamp' => $to - 1, 'Value' => $id !== 20]] : [];
 }
 function OMWEATHER_GetHourlyForecastJson(int $id, int $from, int $to, string $fields): string
 {
@@ -320,11 +320,21 @@ $m->properties['HistoryStart'] = '2025-01-01';
 $m->properties['Enabled'] = true;
 $m->ApplyChanges();
 check($m->timer > 0 && $m->status === IS_ACTIVE, 'Valid config enabled');
+$cut = strtotime('2026-01-14 21:00 Europe/Berlin');
+$rawFixtures[18] = [
+    ['TimeStamp' => $cut - 86400, 'Value' => false, 'Duration' => 0],
+    ['TimeStamp' => $cut - 86400, 'Value' => true, 'Duration' => 82800],
+    ['TimeStamp' => $cut - 3600, 'Value' => true, 'Duration' => 0],
+    ['TimeStamp' => $cut - 3600, 'Value' => false, 'Duration' => 3700],
+];
 $m->Tick();
 check($m->status === IS_ACTIVE, 'Tick succeeded: ' . GetValue($m->ids['StatusText']));
 $j = json_decode($m->GetJournalJson(), true);
 check($j['records']['2026-01-14']['forecast']['kwh'] === 20, 'Forecast saved');
 $original = $j['records']['2026-01-14']['forecast'];
+check($original['fanDuplicateRows'] === 2 && $original['features']['fan_hours'] === 23, 'Boundary and interior ties');
+check($original['weatherComparison']['offsetKelvin'] === 1 && $original['weather']['mean'] === 5, 'Provider retained');
+unset($rawFixtures[18]);
 $m->Tick();
 check(json_decode($m->GetJournalJson(), true)['records']['2026-01-14']['forecast'] === $original, 'Duplicate tick immutable');
 $now = strtotime('2026-01-15 08:10 Europe/Berlin');
@@ -333,6 +343,8 @@ $j = json_decode($m->GetJournalJson(), true);
 check($j['records']['2026-01-14']['measurement']['kwh'] === 18, 'Night energy correct');
 check($j['records']['2026-01-14']['measurement']['errorKwh'] === 2, 'Signed residual correct');
 check(GetValue($m->ids['ForecastValid']) === false, 'Expired forecast invalid');
+$comparison = $j['records']['2026-01-14']['measurement']['diagnostics']['weatherComparison'];
+check($comparison['errorKelvin'] === -6 && $comparison['errorKwh'] === 2, 'Paired weather and energy errors');
 $m->Create();
 $m->ApplyChanges();
 $m->Tick();
