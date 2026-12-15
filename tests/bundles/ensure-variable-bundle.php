@@ -360,7 +360,7 @@ function verifyIsolatedManifestRejections(string $builder, array &$temporaryRoot
 {
     $root = createTemporaryRoot('saef-bundle-isolation-');
     $temporaryRoots[] = $root;
-    foreach (['tools', 'helpers/diagnostics', 'bundles/symcon'] as $directory) {
+    foreach (['tools', 'helpers/diagnostics', 'helpers/variable', 'helpers/object', 'bundles/symcon'] as $directory) {
         if (!mkdir($root . '/' . $directory, 0700, true)) {
             throw new RuntimeException('Cannot create isolated fixture directory.');
         }
@@ -400,6 +400,34 @@ PHP;
     writeRequiredFile($root . '/' . $source, $fixture . "\n");
     runCommandExpectFailure($command, 'Unmapped helper reference');
     writeRequiredFile($root . '/' . $source, str_replace('100);', '101);', $fixture) . "\n");
+    runCommandExpectFailure($command, 'Unexpected nested guard');
+
+    $manifest['entries'] = ['helpers/variable/WaitForVariable.php'];
+    writeRequiredFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+    $wait = $root . '/' . $manifest['entries'][0];
+    $changed = "if (!defined('SAEF_WAIT_CHANGED')) { define('SAEF_WAIT_CHANGED', 1); }";
+    $updated = "if (!defined('SAEF_WAIT_UPDATED')) { define('SAEF_WAIT_UPDATED', 2); }";
+    $template = <<<'PHP'
+<?php
+declare(strict_types=1);
+if (!defined('SAEF_HELPER_WAIT_FOR_VARIABLE')) {
+    define('SAEF_HELPER_WAIT_FOR_VARIABLE', true);
+    %s
+    function SAEF_Example(): void {}
+}
+PHP;
+    writeRequiredFile($wait, sprintf($template, $changed) . "\n");
+    runCommandExpectFailure($command, 'Guard block must define its constant');
+    foreach ([$updated . $changed, $changed . $changed, $changed . str_replace('2);', '1);', $updated)] as $guards) {
+        writeRequiredFile($wait, sprintf($template, $guards) . "\n");
+        runCommandExpectFailure($command, 'Unexpected nested guard');
+    }
+
+    $manifest['entries'] = ['helpers/object/EnsureEvent.php'];
+    writeRequiredFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+    $event = str_replace('WAIT_FOR_VARIABLE', 'ENSURE_EVENT', $template);
+    $guard = "if (!defined('SAEF_RUN_AUTOMATION_ACTION_GUID')) { define('SAEF_RUN_AUTOMATION_ACTION_GUID', 'other'); }";
+    writeRequiredFile($root . '/' . $manifest['entries'][0], sprintf($event, $guard) . "\n");
     runCommandExpectFailure($command, 'Unexpected nested guard');
 }
 

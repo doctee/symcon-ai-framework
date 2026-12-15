@@ -19,13 +19,17 @@
             "@php tools/build-symcon-bundle.php bundles/symcon/ensure-variable.bundle.json",
             "@php tools/build-symcon-bundle.php bundles/symcon/script-registry.bundle.json",
             "@php tools/build-symcon-bundle.php bundles/symcon/script-statistics.bundle.json",
-            "@php tools/build-symcon-bundle.php bundles/symcon/script-diagnostics.bundle.json"
+            "@php tools/build-symcon-bundle.php bundles/symcon/script-diagnostics.bundle.json",
+            "@php tools/build-symcon-bundle.php bundles/symcon/script-wait.bundle.json",
+            "@php tools/build-symcon-bundle.php bundles/symcon/script-events.bundle.json"
         ],
         "bundle:check": [
             "@php tools/build-symcon-bundle.php --check bundles/symcon/ensure-variable.bundle.json",
             "@php tools/build-symcon-bundle.php --check bundles/symcon/script-registry.bundle.json",
             "@php tools/build-symcon-bundle.php --check bundles/symcon/script-statistics.bundle.json",
-            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-diagnostics.bundle.json"
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-diagnostics.bundle.json",
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-wait.bundle.json",
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-events.bundle.json"
         ],
         "fileset:build": [
             "@php tools/build-symcon-fileset.php deployments/symcon/mqtt-discovery-exporter.fileset.json"
@@ -71,7 +75,9 @@
         ],
         "test:bundles": [
             "@php tests/bundles/ensure-variable-bundle.php",
-            "@php tests/bundles/script-libraries.php"
+            "@php tests/bundles/script-libraries.php",
+            "@php tests/helpers/wait-for-variable.php --isolated",
+            "@php tests/helpers/ensure-event.php --isolated"
         ],
         "test:filesets": [
             "@php tests/bundles/mqtt-discovery-exporter-fileset.php"

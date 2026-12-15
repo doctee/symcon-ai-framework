@@ -1,0 +1,25 @@
+{
+    "formatVersion": 1,
+    "manifest": "bundles/symcon/script-wait.bundle.json",
+    "manifestFormatVersion": 2,
+    "symbolPrefix": "SAEF_ScriptWait_",
+    "name": "saef-script-wait",
+    "phpMinimum": "8.2",
+    "orderedSources": [
+        {
+            "path": "helpers/variable/WaitForVariable.php",
+            "sha256": "f41cff6f47c9d206cc7596e4ff5c40e123966f8e3085ff749ece75444f3300b0"
+        }
+    ],
+    "sourceInputHash": "6e5791d87ec28d65f9895139804df14fff190ad57103f4b1fe47cb0aaeea4d3c",
+    "artifact": {
+        "path": "dist/symcon/saef-script-wait.php",
+        "sha256": "3cf27a54010fb3e1247b6a8f4384a2d04d4df07f2d6ece3552a14f914a25ed96"
+    },
+    "frameworkVersion": "0.5.0",
+    "builderVersion": "1.1.0",
+    "license": {
+        "identifier": "PolyForm-Noncommercial-1.0.0",
+        "url": "https://polyformproject.org/licenses/noncommercial/1.0.0/"
+    }
+}

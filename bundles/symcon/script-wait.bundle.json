@@ -1,0 +1,17 @@
+{
+    "formatVersion": 2,
+    "name": "saef-script-wait",
+    "entries": [
+        "helpers/variable/WaitForVariable.php"
+    ],
+    "phpMinimum": "8.2",
+    "output": "dist/symcon/saef-script-wait.php",
+    "exports": [
+        "SAEF_GetWaitMetadataKey",
+        "SAEF_ValidateWaitForVariableArguments",
+        "SAEF_WaitForVariable",
+        "SAEF_WaitLookbackMatches",
+        "SAEF_WaitValueMatches"
+    ],
+    "symbolPrefix": "SAEF_ScriptWait_"
+}
