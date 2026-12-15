@@ -72,6 +72,9 @@ function IPS_Sleep(int $milliseconds): void
 }
 
 require_once __DIR__ . '/../../helpers/variable/WaitForVariable.php';
+if (($argv[1] ?? null) === '--isolated') {
+    require_once __DIR__ . '/../../dist/symcon/saef-script-wait.php';
+}
 
 function assertWaitSame(mixed $expected, mixed $actual, string $message): void
 {
@@ -224,6 +227,20 @@ $tests['rejects metadata outside the rounded lookback window'] = static function
     assertWaitSame(false, $result, 'Lookback accepted an undocumented extra second.');
     assertWaitSame(0, WaitForVariableFakeRuntime::$sleepCalls, 'Zero-timeout lookback polled.');
 };
+
+if (($argv[1] ?? null) === '--isolated') {
+    $tests['isolated wait distinguishes unchanged updates and respects budget'] = static function (): void {
+        foreach ([SAEF_SCRIPTWAIT_WAIT_CHANGED => false, SAEF_SCRIPTWAIT_WAIT_UPDATED => true] as $mode => $expected) {
+            WaitForVariableFakeRuntime::reset(false);
+            WaitForVariableFakeRuntime::$afterSleep[1] = static function (): void {
+                WaitForVariableFakeRuntime::$updated++;
+            };
+            $ok = SAEF_ScriptWait_WaitForVariable(200, 150, 100, false, $mode);
+            assertWaitSame($expected, $ok, 'Wrong mode.');
+            assertWaitSame($expected ? [100] : [100, 50], WaitForVariableFakeRuntime::$sleepDurations, 'Wrong budget.');
+        }
+    };
+}
 
 foreach ($tests as $name => $test) {
     $test();

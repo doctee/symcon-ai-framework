@@ -187,6 +187,9 @@ function IPS_SetEventTrigger(int $id, int $triggerType, int $variableID): void
 }
 
 require_once __DIR__ . '/../../helpers/object/EnsureEvent.php';
+if (($argv[1] ?? null) === '--isolated') {
+    require_once __DIR__ . '/../../dist/symcon/saef-script-events.php';
+}
 
 function assertSameValue(mixed $expected, mixed $actual, string $message): void
 {
@@ -391,6 +394,29 @@ $tests['cyclic event uses parent automation action without event script source']
     );
     assertSameValue([], EnsureEventFakeRuntime::$eventScriptCalls, 'Cyclic helper must not call IPS_SetEventScript().');
 };
+
+if (($argv[1] ?? null) === '--isolated') {
+    $tests['isolated helpers reuse existing events without changing ownership'] = static function (): void {
+        EnsureEventFakeRuntime::reset();
+        $trigger = SAEF_EnsureTriggeredScriptEvent(100, 'Input', 'Input', 100, 200, 1, true);
+        $timer = SAEF_EnsureCyclicScriptEvent(100, 'Tick', 'Tick', 100, 60, false);
+        $same = SAEF_ScriptEvents_EnsureTriggeredScriptEvent(100, 'Input', 'Input', 100, 200, 1, true);
+        assertSameValue($trigger, $same, 'Replaced trigger.');
+        $same = SAEF_ScriptEvents_EnsureCyclicScriptEvent(100, 'Tick', 'Tick', 100, 60, false);
+        assertSameValue($timer, $same, 'Replaced timer.');
+        assertSameValue(2, EnsureEventFakeRuntime::eventCount(), 'Duplicated events.');
+        foreach ([$trigger => true, $timer => false] as $id => $active) {
+            $event = IPS_GetEvent($id);
+            assertSameValue(SAEF_RUN_AUTOMATION_ACTION_GUID, $event['ActionID'], 'Wrong action.');
+            assertSameValue($active, $event['EventActive'], 'Wrong activation.');
+        }
+        assertThrows(
+            InvalidArgumentException::class,
+            static fn(): int => SAEF_ScriptEvents_EnsureCyclicScriptEvent(100, 'Tick', 'Tick', 101, 60),
+            'Foreign owner accepted.'
+        );
+    };
+}
 
 $failures = [];
 

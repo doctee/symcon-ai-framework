@@ -98,6 +98,20 @@ configuration fingerprints and bounded error history. Its capacity constant
 is isolated as well. Check the existing fingerprints and history before
 switching providers; never reset persisted state to make migration pass.
 
+[Script Wait](../bundles/symcon/script-wait.bundle.json) isolates bounded
+variable polling. Migrate the function **and** its mode constants together:
+`SAEF_SCRIPTWAIT_WAIT_CHANGED` and `SAEF_SCRIPTWAIT_WAIT_UPDATED` are not
+interchangeable. Preserve timeouts, intervals, lookback, predicates and
+short-circuit paths. A timeout is not device confirmation.
+
+[Script Events](../bundles/symcon/script-events.bundle.json) isolates cyclic
+and triggered script event configuration. Loading it creates no event.
+Keep setup separate from regular execution, including the existing target,
+trigger, activation and Run Automation binding. Do not run setup to test an
+import. Migrate shared generated consumers at their source, not by patching
+copies. A shared class must not silently select a provider by load order.
+Neither library installs itself or authorizes a live change.
+
 Format 2 adds a required final `symbolPrefix` field. The manifest still lists
 canonical exports. The builder replaces the initial `SAEF_` in declarations,
 internal calls, conflict checks and guard constants with the selected prefix

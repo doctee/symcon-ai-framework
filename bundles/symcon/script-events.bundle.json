@@ -1,0 +1,21 @@
+{
+    "formatVersion": 2,
+    "name": "saef-script-events",
+    "entries": [
+        "helpers/object/EnsureEvent.php"
+    ],
+    "phpMinimum": "8.2",
+    "output": "dist/symcon/saef-script-events.php",
+    "exports": [
+        "SAEF_EnsureCyclicScriptEvent",
+        "SAEF_EnsureTriggeredScriptEvent",
+        "SAEF_ValidateIdent",
+        "SAEF_ValidateModuleGuid",
+        "SAEF_ValidateMutableObject",
+        "SAEF_ValidateObjectName",
+        "SAEF_ValidateParentObject",
+        "SAEF_ValidateScriptType",
+        "SAEF_ValidateVariableType"
+    ],
+    "symbolPrefix": "SAEF_ScriptEvents_"
+}

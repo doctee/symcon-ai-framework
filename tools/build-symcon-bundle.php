@@ -18,9 +18,13 @@ const SAEF_SYMCON_BUNDLE_LICENSE_URL = 'https://polyformproject.org/licenses/non
 
 final class SaefSymconBundleBuilder
 {
-    // Only the canonical error capacity guard is allowed inside the outer guard.
+    // Exact nested defines, in source order. No arbitrary initialization at import.
     private const LOCAL_CONSTANTS = [
-        'helpers/diagnostics/ErrorRingBuffer.php' => ['SAEF_ERROR_RING_BUFFER_MAX_CAPACITY', '100'],
+        'helpers/diagnostics/ErrorRingBuffer.php' => ['SAEF_ERROR_RING_BUFFER_MAX_CAPACITY' => '100'],
+        'helpers/variable/WaitForVariable.php' => ['SAEF_WAIT_CHANGED' => '1', 'SAEF_WAIT_UPDATED' => '2'],
+        'helpers/object/EnsureEvent.php' => [
+            'SAEF_RUN_AUTOMATION_ACTION_GUID' => "'{7938A5A2-0981-5FE0-BE6C-8AA610D654EB}'",
+        ],
     ];
 
     private bool $isolated = false;
@@ -94,7 +98,7 @@ final class SaefSymconBundleBuilder
 
         foreach ($orderedSources as $sourcePath) {
             if ($this->isolated && isset(self::LOCAL_CONSTANTS[$sourcePath])) {
-                $guardConstants[] = self::LOCAL_CONSTANTS[$sourcePath][0];
+                array_push($guardConstants, ...array_keys(self::LOCAL_CONSTANTS[$sourcePath]));
             }
             $guardConstants = array_merge(
                 $guardConstants,
@@ -748,7 +752,7 @@ final class SaefSymconBundleBuilder
     ): void {
         $guardDefined = false;
         $functionCount = 0;
-        $local = $this->isolated ? self::LOCAL_CONSTANTS[$sourcePath] ?? null : null;
+        $local = $this->isolated ? self::LOCAL_CONSTANTS[$sourcePath] ?? [] : [];
 
         for ($index = $blockStart + 1; $index < $blockEnd; $index++) {
             $token = $tokens[$index];
@@ -781,8 +785,9 @@ final class SaefSymconBundleBuilder
                 continue;
             }
 
-            if ($local !== null && $guardDefined && is_array($token) && $token[0] === T_IF) {
-                [$name, $value] = $local;
+            if ($local !== [] && $guardDefined && is_array($token) && $token[0] === T_IF) {
+                $name = array_key_first($local);
+                $value = $local[$name];
                 $end = $this->findClosingBrace($tokens, $this->findOpeningBrace($tokens, $index, $sourcePath), $sourcePath);
                 $body = $this->tokensToString(array_filter(
                     array_slice($tokens, $index, $end - $index + 1),
@@ -791,7 +796,7 @@ final class SaefSymconBundleBuilder
                 if ($end >= $blockEnd || $body !== "if(!defined('$name')){define('$name',$value);}") {
                     throw new RuntimeException('Unexpected nested guard: ' . $sourcePath);
                 }
-                $local = null;
+                unset($local[$name]);
                 $index = $end;
                 continue;
             }
@@ -809,7 +814,7 @@ final class SaefSymconBundleBuilder
             );
         }
 
-        if (!$guardDefined || $functionCount === 0 || $local !== null) {
+        if (!$guardDefined || $functionCount === 0 || $local !== []) {
             throw new RuntimeException(
                 'Guard block must define its constant and at least one named function: ' . $sourcePath
             );

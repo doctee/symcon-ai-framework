@@ -49,6 +49,7 @@ if ($scenario === null) {
     $cases = [
         'alone', 'mqtt-first', 'mqtt-last', 'foreign',
         'conflict', 'guard', 'stats-conflict', 'stats-guard', 'capacity', 'diagnostics-conflict',
+        'wait-changed', 'wait-updated', 'event-guid', 'wait-conflict', 'event-conflict',
     ];
     foreach ($cases as $mode) {
         $child = proc_open([PHP_BINARY, __FILE__, $mode], [], $pipes);
@@ -71,6 +72,25 @@ if ($scenario === 'mqtt-first') {
 
     define('SAEF_HELPER_REGISTRY', true);
     define('SAEF_ERROR_RING_BUFFER_MAX_CAPACITY', 1);
+    define('SAEF_WAIT_CHANGED', 99);
+    define('SAEF_WAIT_UPDATED', 98);
+    define('SAEF_RUN_AUTOMATION_ACTION_GUID', 'foreign');
+} elseif ($scenario === 'wait-changed') {
+    define('SAEF_SCRIPTWAIT_WAIT_CHANGED', 1);
+} elseif ($scenario === 'wait-updated') {
+    define('SAEF_SCRIPTWAIT_WAIT_UPDATED', 2);
+} elseif ($scenario === 'event-guid') {
+    define('SAEF_SCRIPTEVENTS_RUN_AUTOMATION_ACTION_GUID', 'foreign');
+} elseif ($scenario === 'wait-conflict') {
+    function SAEF_ScriptWait_WaitForVariable(): never
+    {
+        throw new LogicException('Foreign wait');
+    }
+} elseif ($scenario === 'event-conflict') {
+    function SAEF_ScriptEvents_EnsureTriggeredScriptEvent(): never
+    {
+        throw new LogicException('Foreign event');
+    }
 } elseif ($scenario === 'capacity') {
     define('SAEF_SCRIPTDIAGNOSTICS_ERROR_RING_BUFFER_MAX_CAPACITY', 1);
 } elseif ($scenario === 'diagnostics-conflict') {
@@ -98,6 +118,8 @@ $providers = [
     'registry' => ['conflict', 'guard'],
     'statistics' => ['stats-conflict', 'stats-guard'],
     'diagnostics' => ['capacity', 'diagnostics-conflict'],
+    'wait' => ['wait-changed', 'wait-updated', 'wait-conflict'],
+    'events' => ['event-guid', 'event-conflict'],
 ];
 if ($scenario === 'mqtt-last') {
     $providers = array_reverse($providers);
@@ -116,7 +138,8 @@ foreach ($providers as $name => $conflicts) {
         require_once $bundle;
     } catch (RuntimeException $error) {
         checkLibrary($conflict && str_starts_with($error->getMessage(), 'SAEF bundle namespace conflict:'), $scenario);
-        checkLibrary(!function_exists($prefix . 'ValidateIdent'), 'Partially loaded bundle');
+        $probe = $name === 'wait' ? 'GetWaitMetadataKey' : 'ValidateIdent';
+        checkLibrary(!function_exists($prefix . $probe), 'Partially loaded bundle');
         exit(0);
     }
     checkLibrary(!$conflict, 'Missed conflict: ' . $scenario);
@@ -133,6 +156,15 @@ if ($scenario === 'mqtt-last') {
     require_once $mqtt;
 }
 checkLibrary(FakeSymconRuntime::variableCount() === 0, 'Import created state');
+checkLibrary(SAEF_SCRIPTWAIT_WAIT_CHANGED === 1 && SAEF_SCRIPTWAIT_WAIT_UPDATED === 2, 'Wrong wait modes');
+checkLibrary(SAEF_ScriptWait_GetWaitMetadataKey(1) === 'VariableChanged', 'Wrong change key');
+checkLibrary(SAEF_ScriptWait_GetWaitMetadataKey(2) === 'VariableUpdated', 'Wrong update key');
+checkLibrary(SAEF_SCRIPTEVENTS_RUN_AUTOMATION_ACTION_GUID === '{7938A5A2-0981-5FE0-BE6C-8AA610D654EB}', 'Wrong action');
+if ($scenario === 'alone') {
+    foreach (['SAEF_WAIT_CHANGED', 'SAEF_WAIT_UPDATED', 'SAEF_RUN_AUTOMATION_ACTION_GUID'] as $name) {
+        checkLibrary(!defined($name), 'Leaked constant: ' . $name);
+    }
+}
 $parent = FakeSymconRuntime::createParent();
 $counter = FakeSymconRuntime::createExistingVariable($parent, 'Counter', 'Counter', 1, 5);
 $lock = 'SAEF_STATISTIC_' . $counter;
