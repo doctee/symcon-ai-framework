@@ -1,9 +1,10 @@
 import gzip
-import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
+from native_snapshot import capture
 from verify import LEVELS, STAGES, digest, encode, inspect, verify
 
 
@@ -27,6 +28,79 @@ class Recovery(unittest.TestCase):
                 self.item[phase] = dict(capture=str(folder), reason="no effect", expected={})
             else:
                 self.item["before"][phase] = str(folder)
+
+        db = root / "frozen"
+        month = db / "1970" / "01"
+        month.mkdir(parents=True)
+        raw = b"10,2\n10,1\n"
+        (month / "2.csv").write_bytes(raw)
+        (db / "2.statistics.csv").write_text(f"1970/01,2,{len(raw)}\n")
+        for level in LEVELS[1:]:
+            (db / f"2.{level}.csv").write_bytes(b"3,1,0,0,1,2\n")
+        before = self.item["before"]
+        self.baseline = inspect(before["capture"])
+        self.db = db
+        self.native = root / "native"
+        pin = capture(db, self.native, self.baseline, "10.0")
+        shutil.copytree(self.native, root / "replica")
+        before.update(version="10.0", native=str(self.native),
+                      nativeCopy=str(root / "replica"), nativeSha256=pin)
+
+    def test_stale_native_value(self):
+        api = self.item["before"]["capture"]
+        self.assertEqual(inspect(api, self.db), self.baseline)
+        (self.db / "1970/01/2.csv").write_bytes(b"10,1\n10,2\n")
+        with self.assertRaisesRegex(ValueError, "raw value"):
+            inspect(api, self.db)
+
+    def test_stale_peak(self):
+        (self.db / "2.day.csv").write_bytes(b"3,1,0,0,1,7\n")
+        with self.assertRaisesRegex(ValueError, "aggregate value day"):
+            inspect(self.item["before"]["capture"], self.db)
+
+    def test_open_month(self):
+        (self.db / "2.statistics.csv").write_bytes(b"")
+        capture(self.db, self.db.parent / "open", self.baseline, "10.0")
+
+    def test_closed_month_missing_statistics(self):
+        (self.db / "2.statistics.csv").write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "monthly coverage"):
+            capture(self.db, self.db.parent / "other", dict(self.baseline, end=9000000), "10.0")
+
+    def test_partial_month(self):
+        (self.db / "1970/01/2.csv").unlink()
+        with self.assertRaisesRegex(ValueError, "monthly coverage"):
+            capture(self.db, self.db.parent / "other", self.baseline, "10.0")
+
+    def test_missing_native(self):
+        del self.item["before"]["nativeCopy"]
+        with self.assertRaises(KeyError):
+            verify(self.plan, "before")
+
+    def test_missing_level(self):
+        (self.native / "db/2.day.csv").unlink()
+        with self.assertRaisesRegex(ValueError, "incomplete day"):
+            verify(self.plan, "before")
+
+    def test_changed_peak(self):
+        replica = Path(self.item["before"]["nativeCopy"])
+        (replica / "db/2.hour.csv").write_bytes(b"3,1,0,0,1,9\n")
+        with self.assertRaisesRegex(ValueError, "evidence differs"):
+            verify(self.plan, "before")
+
+    def test_shared_copy(self):
+        self.item["before"]["nativeCopy"] = str(self.native)
+        with self.assertRaisesRegex(ValueError, "shared copy"):
+            verify(self.plan, "before")
+
+    def test_overwrite(self):
+        with self.assertRaises(FileExistsError):
+            capture(self.db, self.native, self.baseline, "10.0")
+
+    def test_wrong_version(self):
+        self.item["before"]["version"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "unreviewed"):
+            verify(self.plan, "before")
 
     def capture(self, folder, stamp, value=1):
         m = dict(archive=1, end=15, verified=stamp, path="fixture", levels={},
