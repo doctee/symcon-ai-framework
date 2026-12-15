@@ -1,0 +1,24 @@
+{
+    "formatVersion": 2,
+    "name": "saef-script-statistics",
+    "entries": [
+        "helpers/diagnostics/Statistics.php"
+    ],
+    "phpMinimum": "8.2",
+    "output": "dist/symcon/saef-script-statistics.php",
+    "exports": [
+        "SAEF_EnsureStatisticsVariables",
+        "SAEF_EnsureVariable",
+        "SAEF_GetStatisticVariableType",
+        "SAEF_IncrementStatistic",
+        "SAEF_SetStatisticTimestamp",
+        "SAEF_ValidateIdent",
+        "SAEF_ValidateModuleGuid",
+        "SAEF_ValidateMutableObject",
+        "SAEF_ValidateObjectName",
+        "SAEF_ValidateParentObject",
+        "SAEF_ValidateScriptType",
+        "SAEF_ValidateVariableType"
+    ],
+    "symbolPrefix": "SAEF_ScriptStatistics_"
+}

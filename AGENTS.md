@@ -240,6 +240,10 @@ Examples:
 
 ## Helper Usage
 
+Do not introduce new dependencies on the MQTT bootstrap for shared helpers.
+Follow RS-001.31 in `standards/SYMCON_STANDARDS.md` for explicit providers,
+coexistence tests and existing deployment contracts.
+
 Before implementing IP-Symcon object creation, variable waiting, event creation or similar infrastructure logic, search `helpers/` for an existing SAEF helper.
 
 AI agents should prefer existing SAEF helpers over reimplementing common logic.

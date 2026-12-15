@@ -58,6 +58,7 @@ try {
     verifyConflictFailures($artifactPath);
     verifyCanonicalSourceAliasesAreRejected($builder, $temporaryRoots);
     verifyGuardSideEffectsAreRejected($builder, $temporaryRoots);
+    verifyIsolatedManifestRejections($builder, $temporaryRoots);
 
     require_once __DIR__ . '/FakeSymconRuntime.php';
     require_once $artifactPath;
@@ -352,6 +353,54 @@ JSON
         ],
         'Guard blocks may contain only their guard definition and named functions'
     );
+}
+
+/** @param list<string> $temporaryRoots */
+function verifyIsolatedManifestRejections(string $builder, array &$temporaryRoots): void
+{
+    $root = createTemporaryRoot('saef-bundle-isolation-');
+    $temporaryRoots[] = $root;
+    foreach (['tools', 'helpers/diagnostics', 'bundles/symcon'] as $directory) {
+        if (!mkdir($root . '/' . $directory, 0700, true)) {
+            throw new RuntimeException('Cannot create isolated fixture directory.');
+        }
+    }
+    $file = $root . '/tools/build-symcon-bundle.php';
+    writeRequiredFile($file, readRequiredFile($builder));
+    $path = $root . '/bundles/symcon/isolated.bundle.json';
+    $source = 'helpers/diagnostics/ErrorRingBuffer.php';
+    $manifest = [
+        'formatVersion' => 2,
+        'name' => 'isolated',
+        'entries' => [$source],
+        'phpMinimum' => '8.2',
+        'output' => 'dist/symcon/isolated.php',
+        'exports' => ['SAEF_Example'],
+    ];
+    $command = [PHP_BINARY, $file, $path];
+    writeRequiredFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+    runCommandExpectFailure($command, 'manifest fields or their order');
+    $manifest['symbolPrefix'] = 'SAEF_';
+    writeRequiredFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+    runCommandExpectFailure($command, 'Invalid isolated helper prefix');
+
+    $manifest['symbolPrefix'] = 'SAEF_Example_';
+    writeRequiredFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+    $fixture = <<<'PHP'
+<?php
+declare(strict_types=1);
+if (!defined('SAEF_HELPER_ERROR_RING_BUFFER')) {
+    define('SAEF_HELPER_ERROR_RING_BUFFER', true);
+    if (!defined('SAEF_ERROR_RING_BUFFER_MAX_CAPACITY')) {
+        define('SAEF_ERROR_RING_BUFFER_MAX_CAPACITY', 100);
+    }
+    function SAEF_Example(): void { SAEF_Undeclared(); }
+}
+PHP;
+    writeRequiredFile($root . '/' . $source, $fixture . "\n");
+    runCommandExpectFailure($command, 'Unmapped helper reference');
+    writeRequiredFile($root . '/' . $source, str_replace('100);', '101);', $fixture) . "\n");
+    runCommandExpectFailure($command, 'Unexpected nested guard');
 }
 
 function runConflictProbe(string $mode, string $artifactPath): void

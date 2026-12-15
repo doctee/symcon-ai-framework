@@ -1,0 +1,25 @@
+{
+    "formatVersion": 2,
+    "name": "saef-script-registry",
+    "entries": [
+        "helpers/diagnostics/Registry.php"
+    ],
+    "phpMinimum": "8.2",
+    "output": "dist/symcon/saef-script-registry.php",
+    "exports": [
+        "SAEF_EnsureRegistryVariable",
+        "SAEF_EnsureVariable",
+        "SAEF_ReadRegistry",
+        "SAEF_UpdateRegistryEntry",
+        "SAEF_ValidateIdent",
+        "SAEF_ValidateModuleGuid",
+        "SAEF_ValidateMutableObject",
+        "SAEF_ValidateObjectName",
+        "SAEF_ValidateParentObject",
+        "SAEF_ValidateRegistryVariable",
+        "SAEF_ValidateScriptType",
+        "SAEF_ValidateVariableType",
+        "SAEF_WriteRegistry"
+    ],
+    "symbolPrefix": "SAEF_ScriptRegistry_"
+}

@@ -1,0 +1,33 @@
+{
+    "formatVersion": 1,
+    "manifest": "bundles/symcon/script-registry.bundle.json",
+    "manifestFormatVersion": 2,
+    "symbolPrefix": "SAEF_ScriptRegistry_",
+    "name": "saef-script-registry",
+    "phpMinimum": "8.2",
+    "orderedSources": [
+        {
+            "path": "helpers/common/Validation.php",
+            "sha256": "370b4160f8cc7b24bef42c40fada9febe567b43a780b73150cc1997595f18885"
+        },
+        {
+            "path": "helpers/object/EnsureVariable.php",
+            "sha256": "845c8f49e2e0446d9a8744a89dfc7f0cc34fcb5510f35da9c964d2b31ab45fcc"
+        },
+        {
+            "path": "helpers/diagnostics/Registry.php",
+            "sha256": "a1d5a65f33a7d21d5e7d9ec1eb9d463e756a74980d5d69d218fd597f9f39264f"
+        }
+    ],
+    "sourceInputHash": "5e145ec2c1ce8f60727ceff8d4e04f77231efb0c47d14f6a463ed3e2274b6c53",
+    "artifact": {
+        "path": "dist/symcon/saef-script-registry.php",
+        "sha256": "f884a15e57e4ddc751de39b1329c0144537bdb819e46e72d6dbd545a1d6916b6"
+    },
+    "frameworkVersion": "0.5.0",
+    "builderVersion": "1.1.0",
+    "license": {
+        "identifier": "PolyForm-Noncommercial-1.0.0",
+        "url": "https://polyformproject.org/licenses/noncommercial/1.0.0/"
+    }
+}
