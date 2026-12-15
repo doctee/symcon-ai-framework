@@ -107,6 +107,7 @@ Important current artifacts include:
 - `project/SAEF_DEPLOYMENT_CHANNEL_SECURITY_GATE.md`
 - `project/STANDALONE_MODULE_DEPLOYMENT_CHANNEL.md`
 - `adr/ADR-0005-generate-symcon-helper-bundles.md`
+- [Passive script libraries: Registry, Statistics and Diagnostics](project/SAEF_SYMCON_BUNDLE_BUILD_DESIGN.md#isolated-script-libraries-format-2)
 - `bundles/symcon/ensure-variable.bundle.json`
 - `principles/ENGINEERING_PRINCIPLES.md`
 - `principles/AI_PRINCIPLES.md`

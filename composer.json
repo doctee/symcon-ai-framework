@@ -16,10 +16,16 @@
             "tools/resolve-composer-vendor-dir.sh ."
         ],
         "bundle:build": [
-            "@php tools/build-symcon-bundle.php bundles/symcon/ensure-variable.bundle.json"
+            "@php tools/build-symcon-bundle.php bundles/symcon/ensure-variable.bundle.json",
+            "@php tools/build-symcon-bundle.php bundles/symcon/script-registry.bundle.json",
+            "@php tools/build-symcon-bundle.php bundles/symcon/script-statistics.bundle.json",
+            "@php tools/build-symcon-bundle.php bundles/symcon/script-diagnostics.bundle.json"
         ],
         "bundle:check": [
-            "@php tools/build-symcon-bundle.php --check bundles/symcon/ensure-variable.bundle.json"
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/ensure-variable.bundle.json",
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-registry.bundle.json",
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-statistics.bundle.json",
+            "@php tools/build-symcon-bundle.php --check bundles/symcon/script-diagnostics.bundle.json"
         ],
         "fileset:build": [
             "@php tools/build-symcon-fileset.php deployments/symcon/mqtt-discovery-exporter.fileset.json"
@@ -64,7 +70,8 @@
             "@php case-studies/counter-continuity/tests/run.php"
         ],
         "test:bundles": [
-            "@php tests/bundles/ensure-variable-bundle.php"
+            "@php tests/bundles/ensure-variable-bundle.php",
+            "@php tests/bundles/script-libraries.php"
         ],
         "test:filesets": [
             "@php tests/bundles/mqtt-discovery-exporter-fileset.php"

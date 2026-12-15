@@ -3,9 +3,9 @@
 ## Status and scope
 
 This document specifies the deterministic build and verification process
-required by accepted `ADR-0005`. The minimal pilot implementation now follows
-this design. It introduces generated deployment artifacts, but no new public
-helper API.
+required by accepted `ADR-0005`. Format 1 produces the original global bundle.
+Format 2 packages existing helpers for passive library scripts with independent
+symbol prefixes. Neither format changes the canonical helper API.
 
 The first bundle is intentionally minimal. Its canonical source closure is:
 
@@ -21,13 +21,13 @@ The implementation-readiness findings are recorded in
 
 ## Non-goals
 
-The first build process does not:
+The build process does not:
 
 - bundle the complete helper library;
 - discover helpers from live Symcon;
 - deploy or activate an autoload script;
 - contain installation object IDs or private configuration;
-- rewrite function names or signatures;
+- change signatures or rename functions in format 1;
 - introduce a runtime loader API;
 - copy Wilkware or other external implementation code;
 - migrate a production caller.
@@ -76,8 +76,47 @@ For the pilot, `entries` contains only
 the dependency closure and must not require a duplicate manual entry.
 
 All manifest paths must be normalized repository-relative paths below
-`helpers/`. Absolute paths, parent traversal, URLs and live Symcon references
-are rejected.
+`helpers/` for inputs and `dist/symcon/` for outputs. Absolute paths, parent
+traversal, URLs and live Symcon references are rejected.
+
+### Isolated script libraries (format 2)
+
+[Script Registry](../bundles/symcon/script-registry.bundle.json) is a passive
+library for ordinary scripts. It can coexist with the global helpers supplied
+by the MQTT exporter, in either load order. It is not a second hand-maintained
+implementation. The Registry entry pulls in EnsureVariable and Validation.
+
+[Script Statistics](../bundles/symcon/script-statistics.bundle.json) is a
+separate passive library. It has its own function and guard prefix, so a
+statistics consumer need not replace an installed Registry. Both providers
+of the same statistic must still serialize increments with the **same**
+per-variable semaphore. The builder preserves the exact Statistics lock
+literal, not arbitrary strings that happen to start with the same prefix.
+
+[Script Diagnostics](../bundles/symcon/script-diagnostics.bundle.json) groups
+configuration fingerprints and bounded error history. Its capacity constant
+is isolated as well. Check the existing fingerprints and history before
+switching providers; never reset persisted state to make migration pass.
+
+Format 2 adds a required final `symbolPrefix` field. The manifest still lists
+canonical exports. The builder replaces the initial `SAEF_` in declarations,
+internal calls, conflict checks and guard constants with the selected prefix
+(uppercase for guards). Unmapped SAEF tokens are rejected. This is for
+reviewed static helper closures, not dynamic function names or arbitrary PHP.
+The source map records the prefix and manifest version. Format 1 retains
+its original generator identity and byte output.
+
+For adoption, use one regular PHP script per library without a timer or action.
+Resolve its reviewed parent and Ident, check script type, ownership and local
+script filename before requiring it once, then verify the required callable
+contracts. Use only prefixed calls. Do not evaluate script text, register
+global aliases, or fall back to another provider. Loading must cause no
+application work. This does not change any existing startup binding.
+Migrate consumers individually and retain the prior provider for rollback.
+Object locations and the deployment decision remain installation-specific.
+
+Run `composer bundle:check` and `composer test:bundles` to check the generated
+files and exercise isolated providers, both MQTT load orders and conflicts.
 
 ## Dependency discovery
 
@@ -174,7 +213,7 @@ enter a bundle manifest.
 
 ## Conflict policy
 
-The first deployment targets a runtime in which no `SAEF_EnsureVariable`
+The first format 1 deployment targets a runtime in which no `SAEF_EnsureVariable`
 definition or related SAEF validation definition is present. This absence has
 already been confirmed read-only for the pilot installation.
 
@@ -185,7 +224,8 @@ explicit version-compatible update process has been designed and tested.
 Do not rely on existing guard constants to silently skip unknown implementations.
 PHP cannot reliably prove that an already loaded function has identical source.
 The initial deployment therefore requires a clean SAEF helper namespace in the
-target runtime.
+target runtime. For format 2, the conflict boundary is the library's own
+prefix. An existing global implementation is not a substitute for that library.
 
 ### Cross-fileset ownership and updates
 

@@ -1328,6 +1328,12 @@ Make helper functions safe to reuse across projects.
 
 Reusable helpers shall provide stable, explicit interfaces and avoid hidden dependencies on global installation state.
 
+New consumers must not depend on the MQTT bootstrap to supply general SAEF
+helpers. This also applies when adding a helper to an existing consumer.
+The bootstrap may still serve its own MQTT functionality. See the
+[passive script library contracts](../project/SAEF_SYMCON_BUNDLE_BUILD_DESIGN.md#isolated-script-libraries-format-2)
+for provider selection, migration and verification.
+
 #### Why is this rule important?
 
 A helper that silently depends on global variables, private ObjectIDs or specific object-tree layout is difficult to reuse and unsafe for AI-assisted modification.
@@ -1343,6 +1349,17 @@ Explicit interfaces make helper behaviour reviewable, testable and portable.
 - Avoid hidden use of unrelated global variables.
 - Define failure behaviour.
 - Keep side effects obvious.
+- For a regular script that needs shared helpers, explicitly load the owned,
+  passive script library. Use distinct symbols and verify the binding, origin
+  and required signatures before business writes. Fail closed on mismatch;
+  never fall back to an ambient function, a deployment mirror or a private
+  fileset path. Modules should own their dependencies in isolation.
+- Test the consumer with the bootstrap absent and with the old globals already
+  present. It must use the same provider in either case. Check missing or
+  conflicting providers before allowing effects.
+- Migrate existing bindings explicitly. Preserve ownership, locking, validation,
+  readback and rollback contracts. Do not remove existing deployment guards
+  implicitly or retire the bootstrap based on a single migrated consumer.
 - For globally loaded guarded helpers, document the owning autoload/fileset,
   its deterministic identity and every known consumer.
 - Treat guard constants as collision protection, not as version selection. The

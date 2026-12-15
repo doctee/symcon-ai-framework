@@ -1,0 +1,31 @@
+{
+    "formatVersion": 2,
+    "name": "saef-script-diagnostics",
+    "entries": [
+        "helpers/diagnostics/ConfigurationHash.php",
+        "helpers/diagnostics/ErrorRingBuffer.php"
+    ],
+    "phpMinimum": "8.2",
+    "output": "dist/symcon/saef-script-diagnostics.php",
+    "exports": [
+        "SAEF_AppendErrorRingBufferEntry",
+        "SAEF_ClearErrorRingBuffer",
+        "SAEF_CreateConfigurationHash",
+        "SAEF_CreateIgnoredConfigurationKeyMap",
+        "SAEF_EnsureErrorRingBufferVariable",
+        "SAEF_EnsureVariable",
+        "SAEF_NormalizeConfigurationForHash",
+        "SAEF_NormalizeConfigurationHashValue",
+        "SAEF_ReadErrorRingBuffer",
+        "SAEF_ValidateErrorRingBufferCapacity",
+        "SAEF_ValidateErrorRingBufferVariable",
+        "SAEF_ValidateIdent",
+        "SAEF_ValidateModuleGuid",
+        "SAEF_ValidateMutableObject",
+        "SAEF_ValidateObjectName",
+        "SAEF_ValidateParentObject",
+        "SAEF_ValidateScriptType",
+        "SAEF_ValidateVariableType"
+    ],
+    "symbolPrefix": "SAEF_ScriptDiagnostics_"
+}

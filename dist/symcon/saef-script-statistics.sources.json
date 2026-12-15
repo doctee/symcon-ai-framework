@@ -1,0 +1,33 @@
+{
+    "formatVersion": 1,
+    "manifest": "bundles/symcon/script-statistics.bundle.json",
+    "manifestFormatVersion": 2,
+    "symbolPrefix": "SAEF_ScriptStatistics_",
+    "name": "saef-script-statistics",
+    "phpMinimum": "8.2",
+    "orderedSources": [
+        {
+            "path": "helpers/common/Validation.php",
+            "sha256": "370b4160f8cc7b24bef42c40fada9febe567b43a780b73150cc1997595f18885"
+        },
+        {
+            "path": "helpers/object/EnsureVariable.php",
+            "sha256": "845c8f49e2e0446d9a8744a89dfc7f0cc34fcb5510f35da9c964d2b31ab45fcc"
+        },
+        {
+            "path": "helpers/diagnostics/Statistics.php",
+            "sha256": "6db23cabc1bd8109b7987ef6742d0f705476d52e2ff9d5ae85168f1d0f931dbb"
+        }
+    ],
+    "sourceInputHash": "7e0b1e7d139a60ec417afec5eb348e7ab32039584704e0b5c1e73c4cb343a039",
+    "artifact": {
+        "path": "dist/symcon/saef-script-statistics.php",
+        "sha256": "e52e74e1311ed0a5db9026bbebb54bfe083a38dc45dfb774db1b27efc1107bae"
+    },
+    "frameworkVersion": "0.5.0",
+    "builderVersion": "1.1.0",
+    "license": {
+        "identifier": "PolyForm-Noncommercial-1.0.0",
+        "url": "https://polyformproject.org/licenses/noncommercial/1.0.0/"
+    }
+}

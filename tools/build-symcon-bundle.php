@@ -6,17 +6,25 @@ declare(strict_types=1);
  * Builds deterministic, self-contained IP-Symcon helper bundles.
  *
  * Canonical helper files remain the only handwritten implementation source.
- * This tool only resolves their static local dependencies and removes the
- * file-loading syntax that cannot be used inside a single Symcon script.
+ * Resolve static dependencies and remove file-loading syntax. Format 2 also
+ * isolates the complete closure from existing global helper providers.
  */
 
 const SAEF_SYMCON_BUNDLE_BUILDER_VERSION = '1.0.0';
+const SAEF_ISOLATED_BUNDLE_BUILDER_VERSION = '1.1.0';
 const SAEF_SYMCON_BUNDLE_FRAMEWORK_VERSION = '0.5.0';
 const SAEF_SYMCON_BUNDLE_LICENSE = 'PolyForm-Noncommercial-1.0.0';
 const SAEF_SYMCON_BUNDLE_LICENSE_URL = 'https://polyformproject.org/licenses/noncommercial/1.0.0/';
 
 final class SaefSymconBundleBuilder
 {
+    // Only the canonical error capacity guard is allowed inside the outer guard.
+    private const LOCAL_CONSTANTS = [
+        'helpers/diagnostics/ErrorRingBuffer.php' => ['SAEF_ERROR_RING_BUFFER_MAX_CAPACITY', '100'],
+    ];
+
+    private bool $isolated = false;
+
     private string $projectRoot;
 
     /** @var array<string, string> */
@@ -53,6 +61,7 @@ final class SaefSymconBundleBuilder
         $this->orderedSources = [];
 
         [$manifest, $manifestPath] = $this->loadManifest($manifestArgument);
+        $this->isolated = isset($manifest['symbolPrefix']);
 
         foreach ($manifest['entries'] as $entry) {
             $this->visit($entry);
@@ -84,6 +93,9 @@ final class SaefSymconBundleBuilder
         $guardConstants = [];
 
         foreach ($orderedSources as $sourcePath) {
+            if ($this->isolated && isset(self::LOCAL_CONSTANTS[$sourcePath])) {
+                $guardConstants[] = self::LOCAL_CONSTANTS[$sourcePath][0];
+            }
             $guardConstants = array_merge(
                 $guardConstants,
                 $this->extractGuardConstants($this->sources[$sourcePath], $sourcePath)
@@ -92,16 +104,28 @@ final class SaefSymconBundleBuilder
 
         $guardConstants = array_values(array_unique($guardConstants));
         sort($guardConstants, SORT_STRING);
+        $builderVersion = isset($manifest['symbolPrefix'])
+            ? SAEF_ISOLATED_BUNDLE_BUILDER_VERSION
+            : SAEF_SYMCON_BUNDLE_BUILDER_VERSION;
         $sourceInputHash = $this->createSourceInputHash(
+            $builderVersion,
             $canonicalManifest,
             $orderedSources
         );
         $artifact = $this->renderArtifact(
+            $builderVersion,
             $orderedSources,
             $sourceInputHash,
             $actualExports,
             $guardConstants
         );
+        if (isset($manifest['symbolPrefix'])) {
+            $artifact = $this->isolateSymbols(
+                $artifact,
+                array_merge($actualExports, $guardConstants),
+                $manifest['symbolPrefix']
+            );
+        }
         $artifactHash = hash('sha256', $artifact);
         $outputPath = $manifest['output'];
         $sidecarBase = substr($outputPath, 0, -4);
@@ -110,6 +134,7 @@ final class SaefSymconBundleBuilder
             'formatVersion' => 1,
             'manifest' => $manifestPath,
             'manifestFormatVersion' => $manifest['formatVersion'],
+            ...array_intersect_key($manifest, ['symbolPrefix' => true]),
             'name' => $manifest['name'],
             'phpMinimum' => $manifest['phpMinimum'],
             'orderedSources' => array_map(
@@ -125,7 +150,7 @@ final class SaefSymconBundleBuilder
                 'sha256' => $artifactHash,
             ],
             'frameworkVersion' => SAEF_SYMCON_BUNDLE_FRAMEWORK_VERSION,
-            'builderVersion' => SAEF_SYMCON_BUNDLE_BUILDER_VERSION,
+            'builderVersion' => $builderVersion,
             'license' => [
                 'identifier' => SAEF_SYMCON_BUNDLE_LICENSE,
                 'url' => SAEF_SYMCON_BUNDLE_LICENSE_URL,
@@ -146,7 +171,8 @@ final class SaefSymconBundleBuilder
      *     entries: list<string>,
      *     phpMinimum: string,
      *     output: string,
-     *     exports: list<string>
+     *     exports: list<string>,
+     *     symbolPrefix?: string
      * }, 1: string}
      */
     private function loadManifest(string $manifestArgument): array
@@ -182,14 +208,17 @@ final class SaefSymconBundleBuilder
             'exports',
         ];
 
+        $version = $decoded['formatVersion'] ?? null;
+        if (!in_array($version, [1, 2], true)) {
+            throw new RuntimeException('Unsupported bundle manifest formatVersion.');
+        }
+        if ($version === 2) {
+            $requiredFields[] = 'symbolPrefix';
+        }
         if (array_keys($decoded) !== $requiredFields) {
             throw new RuntimeException(
-                'Bundle manifest fields or their order do not match the formatVersion 1 contract.'
+                "Bundle manifest fields or their order do not match the formatVersion $version contract."
             );
-        }
-
-        if ($decoded['formatVersion'] !== 1) {
-            throw new RuntimeException('Unsupported bundle manifest formatVersion.');
         }
 
         if (!is_string($decoded['name']) || !preg_match('/^[a-z][a-z0-9-]*$/', $decoded['name'])) {
@@ -256,11 +285,12 @@ final class SaefSymconBundleBuilder
          *     entries: list<string>,
          *     phpMinimum: string,
          *     output: string,
-         *     exports: list<string>
+         *     exports: list<string>,
+         *     symbolPrefix?: string
          * } $manifest
          */
         $manifest = [
-            'formatVersion' => 1,
+            'formatVersion' => $version,
             'name' => $decoded['name'],
             'entries' => $entries,
             'phpMinimum' => $decoded['phpMinimum'],
@@ -268,7 +298,52 @@ final class SaefSymconBundleBuilder
             'exports' => $exports,
         ];
 
+        if ($version === 2) {
+            $prefix = $decoded['symbolPrefix'];
+            if (!is_string($prefix) || preg_match('/^SAEF_[A-Z][a-zA-Z0-9]+_$/D', $prefix) !== 1) {
+                throw new RuntimeException('Invalid isolated helper prefix.');
+            }
+            $manifest['symbolPrefix'] = $prefix;
+        }
+
         return [$manifest, $manifestPath];
+    }
+
+    /** @param list<string> $symbols Canonical function and guard names. */
+    private function isolateSymbols(string $artifact, array $symbols, string $prefix): string
+    {
+        // Include the generated conflict checks and the helpers' defined/define pairs.
+        $map = [];
+        foreach ($symbols as $symbol) {
+            if (!str_starts_with($symbol, 'SAEF_')) {
+                throw new RuntimeException('Unexpected helper symbol: ' . $symbol);
+            }
+            $replacement = (strtoupper($symbol) === $symbol ? strtoupper($prefix) : $prefix) . substr($symbol, 5);
+            $map[$symbol] = $replacement;
+            $map["'$symbol'"] = "'$replacement'";
+        }
+
+        $result = '';
+        foreach (PhpToken::tokenize($artifact, TOKEN_PARSE) as $token) {
+            if ($token->is([T_STRING, T_CONSTANT_ENCAPSED_STRING]) && isset($map[$token->text])) {
+                $result .= $map[$token->text];
+                continue;
+            }
+            // The canonical Statistics semaphore is shared state, not a PHP symbol.
+            if (
+                $token->is(T_CONSTANT_ENCAPSED_STRING) && $token->text === "'SAEF_STATISTIC_'"
+                && isset($map['SAEF_IncrementStatistic'])
+            ) {
+                $result .= $token->text;
+                continue;
+            }
+            if (!$token->is([T_DOC_COMMENT, T_COMMENT]) && stripos($token->text, 'SAEF_') !== false) {
+                throw new RuntimeException('Unmapped helper reference at bundle line ' . $token->line);
+            }
+            $result .= $token->text;
+        }
+
+        return $result;
     }
 
     private function visit(string $sourcePath): void
@@ -414,6 +489,7 @@ final class SaefSymconBundleBuilder
      * @param list<string> $guardConstants
      */
     private function renderArtifact(
+        string $builderVersion,
         array $orderedSources,
         string $sourceInputHash,
         array $exports,
@@ -446,7 +522,7 @@ final class SaefSymconBundleBuilder
             ' *',
             ' * Source input SHA-256: ' . $sourceInputHash,
             ' * SAEF version: ' . SAEF_SYMCON_BUNDLE_FRAMEWORK_VERSION,
-            ' * Builder version: ' . SAEF_SYMCON_BUNDLE_BUILDER_VERSION,
+            ' * Builder version: ' . $builderVersion,
             ' * SPDX-License-Identifier: ' . SAEF_SYMCON_BUNDLE_LICENSE,
             ' * License: ' . SAEF_SYMCON_BUNDLE_LICENSE_URL,
             ' */',
@@ -672,6 +748,7 @@ final class SaefSymconBundleBuilder
     ): void {
         $guardDefined = false;
         $functionCount = 0;
+        $local = $this->isolated ? self::LOCAL_CONSTANTS[$sourcePath] ?? null : null;
 
         for ($index = $blockStart + 1; $index < $blockEnd; $index++) {
             $token = $tokens[$index];
@@ -704,6 +781,21 @@ final class SaefSymconBundleBuilder
                 continue;
             }
 
+            if ($local !== null && $guardDefined && is_array($token) && $token[0] === T_IF) {
+                [$name, $value] = $local;
+                $end = $this->findClosingBrace($tokens, $this->findOpeningBrace($tokens, $index, $sourcePath), $sourcePath);
+                $body = $this->tokensToString(array_filter(
+                    array_slice($tokens, $index, $end - $index + 1),
+                    static fn ($t): bool => !is_array($t) || $t[0] !== T_WHITESPACE
+                ));
+                if ($end >= $blockEnd || $body !== "if(!defined('$name')){define('$name',$value);}") {
+                    throw new RuntimeException('Unexpected nested guard: ' . $sourcePath);
+                }
+                $local = null;
+                $index = $end;
+                continue;
+            }
+
             if (is_array($token) && $token[0] === T_FUNCTION) {
                 $this->assertNamedFunction($tokens, $index, $sourcePath);
                 $functionStart = $this->findOpeningBrace($tokens, $index, $sourcePath);
@@ -717,7 +809,7 @@ final class SaefSymconBundleBuilder
             );
         }
 
-        if (!$guardDefined || $functionCount === 0) {
+        if (!$guardDefined || $functionCount === 0 || $local !== null) {
             throw new RuntimeException(
                 'Guard block must define its constant and at least one named function: ' . $sourcePath
             );
@@ -816,10 +908,13 @@ final class SaefSymconBundleBuilder
         return $constants;
     }
 
-    private function createSourceInputHash(string $canonicalManifest, array $orderedSources): string
-    {
+    private function createSourceInputHash(
+        string $builderVersion,
+        string $canonicalManifest,
+        array $orderedSources
+    ): string {
         $context = hash_init('sha256');
-        hash_update($context, "SAEF-SYMCON-BUNDLE\0" . SAEF_SYMCON_BUNDLE_BUILDER_VERSION . "\0");
+        hash_update($context, "SAEF-SYMCON-BUNDLE\0" . $builderVersion . "\0");
         hash_update($context, strlen($canonicalManifest) . "\0" . $canonicalManifest);
 
         foreach ($orderedSources as $path) {
