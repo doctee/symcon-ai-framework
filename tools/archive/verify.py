@@ -7,6 +7,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from native_snapshot import capture, compare_values, verify_native
+
 LEVELS = ("raw", "hour", "day", "week", "month", "year")
 STAGES = ("before", "changed", "rebuilt", "retained")
 
@@ -34,7 +36,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inspect(folder):
+def inspect(folder, native_root=None):
     """Reconstruct each stream in a private, disposable SQLite database and reread it."""
     folder = Path(folder)
     m = decode((folder / "manifest.json").read_bytes())
@@ -92,6 +94,9 @@ def inspect(folder):
             for payload, in database.execute("select payload from points order by seq"):
                 restored.update(payload)
             require(source.digest() == restored.digest(), "restore mismatch")
+            if native_root is not None:
+                rows = (decode(b) for b, in database.execute("select payload from points order by seq desc"))
+                compare_values(native_root, meta["VariableID"], level, rows)
             result[level] = [count, first, last, restored.hexdigest()]
     finally:
         database.close()
@@ -131,6 +136,8 @@ def verify(plan, stage):
                     "wrong series")
             if phase == "before":
                 baseline = observed
+                verify_native(proof, baseline)
+                require(inspect(path, Path(proof["native"]) / "db") == baseline, "API drift")
                 for role in ("copy", "reread"):
                     other = Path(proof[role])
                     other_manifest = other / "manifest.json"
@@ -164,7 +171,10 @@ def verify(plan, stage):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) == 3 and sys.argv[1] == "inspect":
+        if len(sys.argv) == 6 and sys.argv[1] == "capture-native":
+            _, _, version, source, api, destination = sys.argv
+            print(capture(source, destination, inspect(api, source), version))
+        elif len(sys.argv) == 3 and sys.argv[1] == "inspect":
             report = inspect(sys.argv[2])
             print(json.dumps({"summary": report, "sha256": digest(encode(report))}))
         else:

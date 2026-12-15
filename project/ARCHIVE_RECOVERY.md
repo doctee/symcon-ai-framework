@@ -37,10 +37,11 @@ does not authorize an operation. Retain the hold after any one-off exception.
    boundaries. An API error, unavailable level or truncated page is not empty data.
 2. Keep a second verified copy in an independent failure domain under the
    [storage contract](../standards/ARTIFACT_STORAGE_STANDARDS.md). Re-read the
-   source separately. Exercise recovery away from production. If raw replay
-   cannot reproduce the original aggregates, prove an appropriate native restore
-   or stop. Record owner, holds, hashes, storage verification, test and recovery
-   instructions. A dry run or a readable export alone is insufficient.
+   source separately. Preserve the native files as described below as well as
+   the API export. Check recovery evidence offline. A separate test server is
+   optional. If raw replay cannot reproduce the original aggregates, keep the
+   hold until a viable recovery path has been reviewed. Record owner, holds,
+   hashes, storage verification, test and recovery instructions. A dry run or a readable export alone is insufficient.
 3. Pin the reviewed plan and policy, verify the baseline, obtain explicit execution
    approval and recheck locks, configuration and tail. Do one approved step at
    a time. Compare an independent capture immediately after the edit, after
@@ -53,9 +54,48 @@ does not authorize an operation. Retain the hold after any one-off exception.
 4. Retain the original and recovery copies until separate closure. Do not repair
    automatically, relax retention or delete evidence on a successful check.
 
+## Native archive files
+
+Before changing a populated series, preserve all original monthly data files,
+statistics and all five aggregate files from a consistent, read-only snapshot.
+Retain the matching configuration, variable identity, Symcon version, capture
+time and writer boundary in the private record. The original files preserve
+historical peaks that a rebuild from compacted data may lose. Never replace
+files under a running service. Neither file comparison nor a successful raw
+import proves that a full instance will restart with those aggregates intact.
+
+Use Python 3.9+ on private storage with restrictive permissions. For the
+observed Symcon 10.0 numeric CSV layout, invoke the offline verifier with
+`capture-native 10.0 FROZEN_DB API_BEFORE NEW_DIRECTORY`. FROZEN_DB is the
+snapshot's db directory. API_BEFORE is the matching export described below.
+The destination must be new and outside the input. Preserve incomplete runs
+for review. A successful capture emits the SHA-256 of native.json and keeps
+original relative paths under db. Copy the complete directory independently
+and verify the returned bytes. Never put backups in served or runtime folders.
+
+Add `version` (string), `native`, `nativeCopy` (both directory paths) and
+`nativeSha256` to each before proof before pinning the plan. The checker
+compares monthly counts and sizes with statistics, checks raw timestamp and
+value sequences including ties, and matches aggregate timestamps, extrema,
+their times and Avg against the API. Statistics may omit the open month at the cutoff. At most one
+such file is accepted within the local calendar boundary, subject to the same
+full API comparison. It verifies both copies against the
+pinned manifest. This version-specific offline check assumes ascending numeric
+rows, one per line. Stop for another layout, unavailable level or mismatch
+and review the evidence separately. Do not edit the source or rebuild it to
+make the check pass. A previously empty destination requires independent
+absence evidence instead of fabricated files. Existing pinned plans remain
+unchanged and need a new reviewed plan for a new operation.
+
+A scheduled external backup should include the complete db snapshot and
+matching configuration, retain consistent generations and verify reads at
+the destination. Record the last successful generation and alert on missing
+coverage or failed verification. A periodic copy may predate the change.
+Reconcile all intervening writes before relying on it for a specific operation.
+
 ## Offline evidence check
 
-Run from the private plan directory with Python 3 and the absolute path to
+Run from the private plan directory with Python 3.9+ and the absolute path to
 `tools/archive/verify.py`. Use `inspect DIRECTORY` to validate a snapshot and
 reconstruct its streams in disposable SQLite. This tests readability only.
 Run `before PLAN SHA256`, then `changed`, `rebuilt` and `retained` with the

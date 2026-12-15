@@ -131,6 +131,8 @@ jobs:
         with:
           node-version: '22'
 
+      - run: python3 -B tools/archive/test_verify.py
+
       - run: node --test case-studies/media-carousel/tests/client-state.test.cjs
 
       - run: node --check templates/html-presentation/examples.js
