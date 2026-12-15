@@ -261,7 +261,9 @@ This is often more appropriate for daily, monthly or yearly statistics than proc
 
 When historical raw data is added, deleted or changed, affected aggregations may need to be rebuilt.
 
-The affected range should be as small as practical.
+Limit the edit to the intended interval. A rebuild targets the whole variable.
+Previously compacted readings can no longer reproduce every peak. Follow the
+[archive recovery workflow](../project/ARCHIVE_RECOVERY.md) even for a small edit.
 
 ### Progress State
 

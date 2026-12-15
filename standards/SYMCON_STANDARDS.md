@@ -779,7 +779,7 @@ Archive data is often used as the historical source of truth. Maintenance script
 #### Recommended Practice
 
 - Document whether a script modifies raw archive data.
-- Reaggregate affected time ranges when required.
+- Bound the raw edit by time. Assess a rebuild across the entire variable.
 - Limit corrections to clearly defined periods.
 - Store correction metadata when corrections must be traceable.
 
@@ -807,7 +807,11 @@ Make archive corrections reproducible and auditable.
 
 #### Rule
 
-Historical archive corrections should be implemented as explicit maintenance operations, not as hidden side effects of normal automation.
+Historical corrections, deletion, retention changes and reaggregation require
+the [archive recovery workflow](../project/ARCHIVE_RECOVERY.md) before the
+first write. Protect the entire exposed source and destination, including
+surviving rows and independently stored aggregates. Stop on missing recovery
+evidence, an unresolved hold or any unexplained difference.
 
 #### Why is this rule important?
 

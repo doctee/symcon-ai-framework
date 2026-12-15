@@ -27,6 +27,10 @@ one line. Do not classify a large static display as high risk merely because
 it contains many files. Reclassify when dependencies or effects change.
 Isolated development does not downgrade the later production transition.
 
+Historical edits, archive deletion, compaction policy changes and rebuilds
+must also pass the [archive recovery workflow](ARCHIVE_RECOVERY.md).
+A successful script rollback alone cannot restore archived measurements.
+
 Read-only diagnosis does not need a rollback package. Scope, privacy, bounded
 queries and complete evidence still apply. A read-only report is not an
 authorization to delete its candidates.
