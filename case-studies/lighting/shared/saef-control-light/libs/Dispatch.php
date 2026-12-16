@@ -308,7 +308,7 @@ trait Dispatch
             throw new ControlLightCommandException(self::feedbackFailureClass($resources, $configuration), $capability);
         }
         self::guardCommand($resources, $capability, $expectedTargetValue);
-        if (!\RequestAction($targetVariableID, $expectedTargetValue)) {
+        if (!\RequestAction($resources['commandVariableIDs'][$capability] ?? $targetVariableID, $expectedTargetValue)) {
             throw new RuntimeException('Target action rejected the requested value: ' . $capability);
         }
         SAEF_IncrementStatistic($diagnostics['statisticIDs']['COMMANDS']);
