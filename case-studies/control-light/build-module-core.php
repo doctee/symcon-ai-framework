@@ -75,6 +75,19 @@ while ($todo) {
     if ($count !== substr_count($s, '\\RequestAction(')) {
         throw new LogicException('Unexpected actuation path');
     }
+    // A validated split relay writes the command channel, but all reads,
+    // including the confirmation wait, must stay on the physical output.
+    if ($name === 'dispatchTargetActionLocked') {
+        $s = str_replace(
+            '\\RequestAction($targetVariableID, $expectedTargetValue)',
+            '\\RequestAction($resources[\'commandVariableIDs\'][$capability] ?? $targetVariableID, $expectedTargetValue)',
+            $s,
+            $splitCount
+        );
+        if ($splitCount !== 1) {
+            throw new LogicException('Unexpected single-target dispatch');
+        }
+    }
     $methods[$name] = $s;
     preg_match_all('/self::([a-zA-Z0-9_]+)\(/', $s, $m);
     array_push($todo, ...array_diff($m[1], ['guardCommand']));
