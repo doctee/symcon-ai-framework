@@ -181,6 +181,22 @@ for successful, failed and interrupted work. `completed` describes the work,
 not disposability. A documented cleanup completion is historical evidence,
 not authorization to repeat it or a global absence proof.
 
+### Reusable test environments
+
+Test approval may include removal of disposable working copies identified by
+exact path or owned identifier. At closure, verify identity and disposability
+before removing those copies in the same run. Reuse a verified recovery copy
+that covers the required state. A demonstrably reproducible copy with no unique
+evidence or recovery content needs no extra backup. Record older, out-of-scope
+copies by exact path as candidates only.
+
+Restore a dedicated test VM and shut it down only with explicit approval for
+both actions. First verify the agreed baseline and ensure required evidence
+and recovery inputs are safe outside the reset scope. Stop if the reset could
+discard unrelated changes or retained artifacts. Restore the baseline as the
+last cleanup step, verify it, then shut down the VM and verify it is stopped.
+Record scope and outcome in the existing private workstream record.
+
 Related: [Testing Standards](TESTING_STANDARDS.md),
 [cross-root retention](../project/STANDALONE_MODULE_CROSS_ROOT_RETENTION.md),
 [ADR-0012](../adr/ADR-0012-use-risk-tiered-symcon-change-workflows.md).
