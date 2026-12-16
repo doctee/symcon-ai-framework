@@ -1338,9 +1338,19 @@ The bootstrap may still serve its own MQTT functionality. See the
 [passive script library contracts](../project/SAEF_SYMCON_BUNDLE_BUILD_DESIGN.md#isolated-script-libraries-format-2)
 for provider selection, migration and verification.
 
+Scripts and modules must separate setup from regular operation. Load and
+validate only the dependencies required by the current execution path. Check
+their binding, origin and required signatures before the first dependent
+effect, including reserving work or recording an attempt. Setup must still
+validate its complete contract before making changes.
+
 #### Why is this rule important?
 
 A helper that silently depends on global variables, private ObjectIDs or specific object-tree layout is difficult to reuse and unsafe for AI-assisted modification.
+
+For example, a missing event creation helper should block setup, not an
+existing timer. If a command requires a feedback helper, discovering that it
+is missing after dispatch leaves the outcome uncertain.
 
 #### Rationale
 
@@ -1358,6 +1368,9 @@ Explicit interfaces make helper behaviour reviewable, testable and portable.
   and required signatures before business writes. Fail closed on mismatch;
   never fall back to an ambient function, a deployment mirror or a private
   fileset path. Modules should own their dependencies in isolation.
+- Test each path with its required helpers present and with a required helper
+  missing or incompatible. Verify that failure leaves no partial changes and
+  that independent paths still work without the unavailable helper.
 - Test the consumer with the bootstrap absent and with the old globals already
   present. It must use the same provider in either case. Check missing or
   conflicting providers before allowing effects.
