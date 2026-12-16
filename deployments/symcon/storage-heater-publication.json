@@ -15,8 +15,8 @@
     "pullRequest": {
       "repository": "doctee/saef-storage-heater",
       "base": "main",
-      "title": "fix: resolve boolean archive ties and compare local weather offsets",
-      "body": "Resolve simultaneous binary records by duration and retain a prospective weather comparison alongside the unchanged daily estimate.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
+      "title": "feat: prefer fan energy with charge profiles for planned warming",
+      "body": "Pair the preferred temperature curve with the existing control before warming starts. Keep the daily forecast and all heating controls unchanged.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
       "integrationConfirmation": "merge-doctee-saef-storage-heater-pr"
     }
   },
