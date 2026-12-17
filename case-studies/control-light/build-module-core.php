@@ -95,7 +95,8 @@ while ($todo) {
 ksort($methods);
 $s = implode("\n", $methods);
 preg_match_all('/\\\\(SAEF_[A-Za-z0-9_]+)\(/', $s, $m);
-$todo = array_merge($m[1], ['SAEF_IncrementStatistic','SAEF_SetStatisticTimestamp']);
+// Bound adapters also validate targets before dispatch, outside the shared trait.
+$todo = array_merge($m[1], ['SAEF_IncrementStatistic','SAEF_SetStatisticTimestamp','SAEF_ValidateMutableObject']);
 $functions = [];
 while ($todo) {
     $name = array_pop($todo);
