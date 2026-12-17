@@ -229,6 +229,29 @@ const SAEF_ERROR_RING_BUFFER_MAX_CAPACITY = 100;
         }
     }
 
+    function SAEF_ValidateMutableObject(int $objectID, ?int $expectedObjectType = null): void
+    {
+        if ($objectID <= 0) {
+            throw new InvalidArgumentException('Mutable object ID must be greater than zero.');
+        }
+        if (!IPS_ObjectExists($objectID)) {
+            throw new RuntimeException('Mutable object does not exist: ' . $objectID);
+        }
+        if ($expectedObjectType === null) {
+            return;
+        }
+
+        $object = IPS_GetObject($objectID);
+        if (($object['ObjectType'] ?? null) !== $expectedObjectType) {
+            throw new RuntimeException(sprintf(
+                'Mutable object %d has type %s, expected %d.',
+                $objectID,
+                (string) ($object['ObjectType'] ?? 'missing'),
+                $expectedObjectType
+            ));
+        }
+    }
+
     function SAEF_ValidateWaitForVariableArguments(
         int $variableID,
         int $timeoutMs,
