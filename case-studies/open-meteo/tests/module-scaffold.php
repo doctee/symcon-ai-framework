@@ -2169,6 +2169,28 @@ foreach ([30, 37] as $slot) {
     $radar->testSetProperty('StartupDelaySeconds', $slot);
     $radar->testSetProperty('LocationInstanceId', 2001);
     $radar->ApplyChanges();
+    // A library reload can precede the location interface even at KR_READY.
+    $GLOBALS['scaffoldDescriptorOverride'] = false;
+    $radar->ApplyChanges();
+    scaffoldCheck(
+        $radar->testStatus() === 104 && $radar->testTimerInterval('StartupRecovery') === $slot * 1000
+        && $radar->testTimerInterval('UpdateData') === 0 && $radar->testReferences() === [2001],
+        'Radar reload did not defer the unavailable location.'
+    );
+    unset($GLOBALS['scaffoldDescriptorOverride']);
+    $radar->ProcessStartupRecovery();
+    scaffoldCheck(
+        $radar->testStatus() === 102 && $radar->testTimerInterval('StartupRecovery') === 0
+        && $radar->testTimerInterval('UpdateData') > 0,
+        'Radar reload required manual configuration.'
+    );
+    $GLOBALS['scaffoldDescriptorOverride'] = '{"success":false}';
+    $radar->ApplyChanges();
+    scaffoldCheck(
+        $radar->testStatus() === 200 && $radar->testTimerInterval('StartupRecovery') === 0,
+        'Invalid location descriptor must not trigger delayed startup.'
+    );
+    unset($GLOBALS['scaffoldDescriptorOverride']);
     $scaffoldKernelRunlevel = KR_INIT;
     $radar->ApplyChanges();
     $scaffoldKernelRunlevel = KR_READY;

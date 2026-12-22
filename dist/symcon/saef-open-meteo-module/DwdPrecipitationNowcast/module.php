@@ -163,10 +163,10 @@ class DwdPrecipitationNowcast extends IPSModule
             $this->SetTimerInterval('UpdateData', 0);
             if (
                 $error instanceof RuntimeException && $error->getCode() === self::LOCATION_UNAVAILABLE
-                && $attempt > 0 && $attempt < 3
+                && $attempt < 3
             ) {
-                $this->WriteAttributeInteger('StartupAttempt', $attempt + 1);
-                $this->SetTimerInterval('StartupRecovery', $attempt * 60000);
+                // Reloading a library at KR_READY does not emit IPS_KERNELSTARTED.
+                $this->scheduleStartupRecovery($attempt + 1);
                 $this->SetStatus(self::STATUS_INACTIVE);
 
                 return;
@@ -185,10 +185,17 @@ class DwdPrecipitationNowcast extends IPSModule
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data): void
     {
         if ($SenderID === 0 && $Message === IPS_KERNELSTARTED) {
-            $seconds = max(1, min(600, $this->ReadPropertyInteger('StartupDelaySeconds')));
-            $this->WriteAttributeInteger('StartupAttempt', 1);
-            $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
+            $this->scheduleStartupRecovery(1);
         }
+    }
+
+    private function scheduleStartupRecovery(int $nextAttempt): void
+    {
+        $seconds = $nextAttempt === 1
+            ? max(1, min(600, $this->ReadPropertyInteger('StartupDelaySeconds')))
+            : ($nextAttempt - 1) * 60;
+        $this->WriteAttributeInteger('StartupAttempt', $nextAttempt);
+        $this->SetTimerInterval('StartupRecovery', $seconds * 1000);
     }
 
     public function ProcessStartupRecovery(): void

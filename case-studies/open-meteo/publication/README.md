@@ -45,6 +45,13 @@ does not authorize productive location, PV or consumer configuration.
 
 ## Integrity
 
+### 0.8.19 — DWD library reload
+
+When the location interface is temporarily unavailable during a library reload,
+the nowcast uses the existing bounded startup recovery without requiring another
+kernel start. Invalid descriptors still fail immediately. Request timeouts and
+network retry scheduling are unchanged.
+
 ### 0.8.18 — DWD freshness and diagnostics
 
 Stale nowcasts replace the rain chart with an explicit outdated notice until
