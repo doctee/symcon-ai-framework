@@ -25,8 +25,8 @@
         {
             "source": "case-studies/open-meteo/distribution/DwdPrecipitationNowcast/module.php",
             "target": "DwdPrecipitationNowcast/module.php",
-            "sha256": "c4329fcf0d3b0e63f1e0891a286945dd721d9710134183b84ba0a96fd6010c77",
-            "bytes": 35262
+            "sha256": "51fdfaf468de38deaa5e6bfb333a62f5ab06f6dab98d4f55d870cd8c21587d07",
+            "bytes": 35435
         },
         {
             "source": "case-studies/open-meteo/distribution/OpenMeteoSolarForecast/form.json",
@@ -103,7 +103,7 @@
         {
             "source": "case-studies/open-meteo/distribution/library.json",
             "target": "library.json",
-            "sha256": "b4619485e8e36443b678a9b40a0ffd563840b71972b055d633989ad700c199da",
+            "sha256": "7af75c7425550a77ddc816f342304e384929a45e5d79c7d6158d60ced0311579",
             "bytes": 338
         },
         {
@@ -263,7 +263,7 @@
             "bytes": 3308
         }
     ],
-    "filesetSha256": "957a6765fcdc08c38d1e1c0347bf8aed74ab783de187e1410a92c3f07442e068",
+    "filesetSha256": "9f45978e2bb319cdc9683870b5bb6e32aa40517ae99bfd85e73bd33393bb6343",
     "builderVersion": "1.0.0",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",
