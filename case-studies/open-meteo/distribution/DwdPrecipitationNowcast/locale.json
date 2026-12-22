@@ -18,6 +18,7 @@
       "now": "jetzt",
       "+%d min: %.2f mm/h": "+%d min: %.2f mm/h",
       "No nowcast data": "Keine Nowcast-Daten",
+      "Nowcast outdated": "Regenprognose veraltet",
       "Update DWD nowcast now": "DWD-Nowcast jetzt aktualisieren",
       "The DWD radar product has a native resolution of five minutes and a maximum horizon of 120 minutes.": "Das DWD-Radarprodukt besitzt eine native Aufloesung von fuenf Minuten und einen maximalen Horizont von 120 Minuten."
     }

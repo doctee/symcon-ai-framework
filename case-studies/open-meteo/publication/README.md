@@ -45,6 +45,13 @@ does not authorize productive location, PV or consumer configuration.
 
 ## Integrity
 
+### 0.8.18 — DWD freshness and diagnostics
+
+Stale nowcasts replace the rain chart with an explicit outdated notice until
+recovery. Failure and recovery messages identify the instance. Diagnostics
+recognize TLS peer decryption warnings and distinguish processing stages.
+Timeout, retry scheduling and last-good forecast values are unchanged.
+
 ### 0.8.17 — DWD startup recovery
 
 DWD instances can delay initialization by 1 to 600 seconds after kernel

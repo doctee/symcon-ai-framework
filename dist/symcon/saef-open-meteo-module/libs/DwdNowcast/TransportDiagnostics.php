@@ -108,6 +108,7 @@ final class TransportDiagnostics
         $normalized = strtolower($message);
         if (
             str_contains($normalized, 'bad record type')
+            || str_contains($normalized, "cannot decrypt peer's message")
             || str_contains($normalized, 'record layer failure')
             || str_contains($normalized, 'openssl ssl_read')
         ) {
