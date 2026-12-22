@@ -200,6 +200,11 @@ same(
     TransportDiagnostics::classifyWarning('Timeout was reached: Operation timed out with 0 bytes received'),
     'DWD timeout warning classification differs.'
 );
+same(
+    TransportDiagnostics::CLASS_TLS_RECORD,
+    TransportDiagnostics::classifyWarning("SSL read: cannot decrypt peer's message"),
+    'DWD TLS decryption warning classification differs.'
+);
 same(null, TransportDiagnostics::classifyWarning('Unrelated PHP warning'), 'Unknown warning was classified.');
 $transportDiagnostics = TransportDiagnostics::fromJson('');
 $transportDiagnostics = TransportDiagnostics::failure(

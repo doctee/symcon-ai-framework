@@ -145,12 +145,18 @@ class DwdPrecipitationNowcast extends IPSModule
             $state = $this->runtimeState($hash);
             $this->writeRuntimeState($state);
             $cache = $this->readCache($hash);
+            $now = $this->currentTimestamp();
+            $state = ForecastStateReducer::evaluateFreshness(
+                $state,
+                $now,
+                $this->ReadPropertyInteger('StaleAfterMinutes') * 60
+            );
             if ($cache === null) {
                 $this->resetDomainValues();
-            } else {
+            } elseif ($state['state'] !== ForecastStateReducer::STATE_STALE) {
                 $this->publishNowcastChart($cache, $location['timezone']);
             }
-            $this->publishOperationalState($state, $this->currentTimestamp(), (int) ($cache['productTime'] ?? 0));
+            $this->publishOperationalState($state, $now, (int) ($cache['productTime'] ?? 0));
             $this->scheduleInitialPolling();
             $this->SetStatus(self::STATUS_ACTIVE);
         } catch (Throwable $error) {
@@ -278,6 +284,7 @@ class DwdPrecipitationNowcast extends IPSModule
         $this->SetValue('DataState', self::DATA_STATE_VALUES['fetching']);
         $this->SetValue('LastFetchAttempt', $attemptedAt);
 
+        $phase = 'request_build';
         try {
             $url = RequestBuilder::build(
                 $configuration['latitude'],
@@ -312,13 +319,16 @@ class DwdPrecipitationNowcast extends IPSModule
                 );
             }
 
+            $phase = 'parse';
             $parsed = ResponseParser::parse($body);
+            $phase = 'projection';
             $cache = ForecastProjector::project(
                 $parsed,
                 $this->ReadPropertyInteger('ForecastWindowMinutes'),
                 $this->ReadPropertyFloat('RainThresholdMmPerHour'),
                 $attemptedAt
             );
+            $phase = 'publication';
             $failedAttempts = $state['retryCount'];
             $shouldLogRecovery = $this->shouldLogRecovery($state);
             $transportDiagnostics = $this->transportDiagnostics();
@@ -348,14 +358,12 @@ class DwdPrecipitationNowcast extends IPSModule
                 if ($transportFailures > 0) {
                     $message .= sprintf(', including %d transport failure(s)', $transportFailures);
                 }
-                IPS_LogMessage('DwdPrecipitationNowcast', $message . '.');
+                IPS_LogMessage('DwdPrecipitationNowcast', $message . '. Instance: ' . $this->InstanceID);
             }
 
             return $this->result(true, 'ok');
-        } catch (InvalidArgumentException) {
-            return $this->recordFailure($state, $attemptedAt, 'response_invalid', true);
         } catch (Throwable) {
-            return $this->recordFailure($state, $attemptedAt, 'response_invalid', true);
+            return $this->recordFailure($state, $attemptedAt, 'response_invalid', true, $phase);
         }
     }
 
@@ -435,10 +443,11 @@ class DwdPrecipitationNowcast extends IPSModule
             IPS_LogMessage(
                 'DwdPrecipitationNowcast',
                 sprintf(
-                    'Update failed (%s, retry %d/%d).',
+                    'Update failed (%s, retry %d/%d). Instance: %d',
                     $context,
                     $state['retryCount'],
-                    $state['maxRetries']
+                    $state['maxRetries'],
+                    $this->InstanceID
                 )
             );
         }
@@ -519,6 +528,11 @@ class DwdPrecipitationNowcast extends IPSModule
             $this->ReadPropertyInteger('StaleAfterMinutes') * 60
         );
         $this->SetValue('DataState', self::DATA_STATE_VALUES[$state['state']] ?? 5);
+        if ($state['state'] === ForecastStateReducer::STATE_STALE) {
+            $this->SetValue('NowcastChart', NowcastHtmlRenderer::renderEmpty([
+                'noData' => $this->Translate('Nowcast outdated'),
+            ]));
+        }
         $this->SetValue('LastFetchAttempt', $state['lastAttempt'] ?? 0);
         $this->SetValue('LastSuccess', $state['lastSuccess'] ?? 0);
         $this->SetValue('ForecastValidFrom', $state['validFrom'] ?? 0);

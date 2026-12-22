@@ -2034,7 +2034,19 @@ scaffoldCheck(
     'DWD stale transport failure differs.'
 );
 scaffoldCheck(
+    str_contains($dwdNowcast->testReadValue('NowcastChart'), 'Nowcast outdated')
+    && !str_contains($dwdNowcast->testReadValue('NowcastChart'), 'data-tip=')
+    && $dwdNowcast->testReadValue('LastSuccess') === 1735719180,
+    'DWD stale forecast must hide relative predictions without losing the last success.'
+);
+$dwdNowcast->ApplyChanges();
+scaffoldCheck(
+    str_contains($dwdNowcast->testReadValue('NowcastChart'), 'Nowcast outdated'),
+    'DWD ApplyChanges restored a stale prediction.'
+);
+scaffoldCheck(
     count($scaffoldLogMessages) === $logCountBeforeStaleFailure + 1
+    && str_contains($scaffoldLogMessages[array_key_last($scaffoldLogMessages)]['message'], 'Instance: 42')
     && str_contains($scaffoldLogMessages[array_key_last($scaffoldLogMessages)]['message'], 'retry 1/4'),
     'DWD stale transition did not emit exactly one diagnostic.'
 );
@@ -2043,7 +2055,13 @@ $dwdNowcast->testQueueResponse(scaffoldDwdResponse(1735720200));
 $staleRecovery = json_decode($dwdNowcast->UpdateData(), true, 16, JSON_THROW_ON_ERROR);
 scaffoldCheck(($staleRecovery['success'] ?? null) === true, 'DWD stale retry did not recover.');
 scaffoldCheck(
+    str_contains($dwdNowcast->testReadValue('NowcastChart'), 'data-tip=')
+    && $dwdNowcast->testReadValue('DataState') === 2,
+    'DWD recovery did not restore the current chart.'
+);
+scaffoldCheck(
     count($scaffoldLogMessages) === $logCountBeforeStaleFailure + 2
+    && str_contains($scaffoldLogMessages[array_key_last($scaffoldLogMessages)]['message'], 'Instance: 42')
     && str_contains($scaffoldLogMessages[array_key_last($scaffoldLogMessages)]['message'], 'recovered after 1'),
     'DWD stale recovery did not emit exactly one diagnostic.'
 );
@@ -2079,6 +2097,17 @@ scaffoldCheck(
     count($scaffoldLogMessages) === $logCountBeforeInitialFailure + 2
     && str_contains($scaffoldLogMessages[array_key_last($scaffoldLogMessages)]['message'], 'recovered after 1'),
     'DWD initial recovery did not emit exactly one diagnostic.'
+);
+$beforeInvalidResponse = count($scaffoldLogMessages);
+$dwdNowcast->testSetNow(1735721400);
+$dwdNowcast->testQueueResponse('invalid-json');
+$invalidResponse = json_decode($dwdNowcast->UpdateData(), true, 16, JSON_THROW_ON_ERROR);
+scaffoldCheck(
+    ($invalidResponse['code'] ?? null) === 'response_invalid'
+    && count($scaffoldLogMessages) === $beforeInvalidResponse + 1
+    && str_contains($scaffoldLogMessages[array_key_last($scaffoldLogMessages)]['message'], 'response_invalid, parse')
+    && str_contains((string) $dwdNowcast->testReadValue('NowcastChart'), 'Nowcast outdated'),
+    'DWD invalid response must identify the parser and suppress stale predictions.'
 );
 $dwdNowcast->testSetProperty('ForecastWindowMinutes', 61);
 $dwdNowcast->ApplyChanges();
