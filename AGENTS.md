@@ -120,6 +120,13 @@ effects, ownership and recoverability, not line count. Existing managed
 deployment contracts cannot be bypassed by selecting a simpler route.
 Do not introduce wrappers or package exchanges solely for routine file edits.
 
+Use native Symcon MCP for regular scripts and own modules within verified
+ownership. Use the supported library update path for Git/Store modules.
+Do not propose or revive the legacy Windows deployment channel, even as a
+fallback. When resuming an old task, recheck current ownership and recovery
+before following a handover. If ownership is unclear or a transaction still
+controls the target, stop; do not edit around it or reactivate the channel.
+
 Follow `project/SYMCON_MCP_SCRIPT_READBACK.md` when inspecting an authorized live
 IP-Symcon installation.
 

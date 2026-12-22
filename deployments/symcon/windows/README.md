@@ -1,5 +1,11 @@
 # State-based IP-Symcon restart coordinator for Windows
 
+> Historical deployment procedures, not the routine maintenance path.
+> Do not use the installer, gateway, approval tools or restart coordinator
+> to revive a retired channel. Preserve independent users of shared tools.
+> Start with [route selection](../../../project/SYMCON_CHANGE_WORKFLOW.md).
+> Existing locks, recovery duties and cleanup restrictions still apply.
+
 For the optional, extraction-tested storage layout of the existing
 MediaCarousel package starter, see
 [bounded Windows producer adoption](../../../templates/artifacts/WINDOWS_PRODUCER_ADOPTION.md).

@@ -1,6 +1,9 @@
 # SAEF v0.6 Deployment Channel Usability Goal
 
-**Status:** Product goal accepted; implementation deferred
+**Status:** Historical goal; not a current deployment instruction.
+See [route selection](SYMCON_CHANGE_WORKFLOW.md) before resuming work.
+
+**Original decision:** Product goal accepted; implementation deferred
 **Decision date:** 2026-09-17
 **Baseline:** SAEF v0.5.0 and Channel v8
 
