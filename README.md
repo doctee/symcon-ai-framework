@@ -57,7 +57,11 @@ For AI coding agents:
 
 ## Current Core Artifacts
 
-Important current artifacts include:
+For current work, [verify ownership](project/SYMCON_CHANGE_WORKFLOW.md)
+and use native Symcon MCP for routine maintenance of scripts and own modules.
+Use [library updates](project/SYMCON_MODULE_INSTALLATION.md) for Git/Store
+libraries. Do not propose the legacy Windows deployment channel for new work
+or as a fallback.
 
 - `AGENTS.md`
 - `ARCHITECTURE.md`
@@ -76,12 +80,8 @@ Important current artifacts include:
 - `case-studies/README.md`
 - `tools/repository/check-workstream-handover.sh`
 - `project/COMPOSER_TOOLCHAIN_OWNERSHIP.md`
-- `project/SCOPE_BOUND_DEPLOYMENT_APPROVAL.md`
 - `project/SECURE_CHILD_PROCESS_EXECUTION.md`
-- `project/CHANNEL_V8_ONE_CLICK_THREAT_MODEL.md`
-- `project/CHANNEL_V8_ONE_CLICK_WINDOWS_QUALIFICATION.md`
 - `project/CULTURE_INVARIANT_SECURITY_CONTRACTS.md`
-- `project/STANDALONE_MODULE_CROSS_ROOT_RETENTION.md`
 - `project/SYSTEM_FUNCTIONS_CANDIDATE_INVENTORY.md`
 - `project/SYSTEM_FUNCTIONS_MIGRATION_WAVE_1.md`
 - `project/SYSTEM_FUNCTIONS_MIGRATION_WAVE_2.md`
@@ -102,10 +102,7 @@ Important current artifacts include:
 - `project/SAEF_V0_5_PUBLIC_API_AUDIT.md`
 - `project/SAEF_V0_5_RELEASE_READINESS.md`
 - `project/SAEF_V0_6_INVENTORY.md`
-- `project/SAEF_V0_6_DEPLOYMENT_CHANNEL_USABILITY_GOAL.md`
 - `project/SAEF_V0_6_SHARED_STATISTICS_RECONCILIATION.md`
-- `project/SAEF_DEPLOYMENT_CHANNEL_SECURITY_GATE.md`
-- `project/STANDALONE_MODULE_DEPLOYMENT_CHANNEL.md`
 - `adr/ADR-0005-generate-symcon-helper-bundles.md`
 - [Passive script libraries: Registry, Statistics, Diagnostics, Wait and Events](project/SAEF_SYMCON_BUNDLE_BUILD_DESIGN.md#isolated-script-libraries-format-2)
 - `bundles/symcon/ensure-variable.bundle.json`
@@ -124,10 +121,32 @@ Important current artifacts include:
 - `knowledge/EK-006-runtime-diagnostics.md`
 - `knowledge/EK-007-managed-runtime-mirrors.md`
 - `adr/ADR-0006-managed-symcon-runtime-mirrors.md`
+- `adr/ADR-0011-use-bounded-powershell-child-processes.md`
+- `tools/publish-symcon-module.php`
+- `deployments/symcon/publication/README.md`
+- `adr/ADR-0008-use-manifest-driven-module-publication.md`
+- `case-studies/media-carousel/README.md`
+- `dist/symcon/saef-media-carousel-module/`
+- `references/RI-001-idempotent-configuration-script.md`
+- `references/RI-002-runtime-diagnostics-internal-state.md`
+- `prompts/IMPLEMENT_REFERENCE.md`
+
+### Historical Windows deployment references
+
+These records and tools explain earlier deployments and recovery obligations.
+They are not instructions to restore access or restart an old deployment.
+Existing ownership, recovery and retention constraints still apply.
+
+- `project/SCOPE_BOUND_DEPLOYMENT_APPROVAL.md`
+- `project/CHANNEL_V8_ONE_CLICK_THREAT_MODEL.md`
+- `project/CHANNEL_V8_ONE_CLICK_WINDOWS_QUALIFICATION.md`
+- `project/STANDALONE_MODULE_CROSS_ROOT_RETENTION.md`
+- `project/SAEF_V0_6_DEPLOYMENT_CHANNEL_USABILITY_GOAL.md`
+- `project/SAEF_DEPLOYMENT_CHANNEL_SECURITY_GATE.md`
+- `project/STANDALONE_MODULE_DEPLOYMENT_CHANNEL.md`
 - `adr/ADR-0007-use-restricted-windows-deployment-channel.md`
 - `adr/ADR-0009-use-target-bound-standalone-module-deployment.md`
 - `adr/ADR-0010-use-scope-bound-one-click-deployment-approval.md`
-- `adr/ADR-0011-use-bounded-powershell-child-processes.md`
 - `deployments/symcon/windows/Invoke-SaefDeploymentGateway.ps1`
 - `deployments/symcon/windows/Invoke-SaefRuntimeMirror.ps1`
 - `deployments/symcon/windows/Invoke-SaefScopeBoundApprovalRunner.ps1`
@@ -137,14 +156,6 @@ Important current artifacts include:
 - `deployments/symcon/windows/saef-deploy`
 - `tools/apply-approved-symcon-deployment.php`
 - `tools/build-symcon-module-deployment-package.php`
-- `tools/publish-symcon-module.php`
-- `deployments/symcon/publication/README.md`
-- `adr/ADR-0008-use-manifest-driven-module-publication.md`
-- `case-studies/media-carousel/README.md`
-- `dist/symcon/saef-media-carousel-module/`
-- `references/RI-001-idempotent-configuration-script.md`
-- `references/RI-002-runtime-diagnostics-internal-state.md`
-- `prompts/IMPLEMENT_REFERENCE.md`
 
 ## Private Data
 
@@ -193,16 +204,15 @@ evolution.
 Current `main` starts the post-v0.5 development line. The initial v0.6
 inventory admits no work automatically: operational observations, retention
 and later case-study changes require fresh evidence and their own explicit
-gates. The accepted v0.6 deployment-channel usability goal reduces routine
-operator interaction to plan preparation and one exact apply action while
-preserving the existing internal qualification, preflight, claim, postflight
-and rollback contracts. Its implementation is deferred. A repository-only
-reconciliation closed the stale Shared Statistics deferral without another
-live activation or restart. See `project/SAEF_V0_6_INVENTORY.md` and
-`project/SAEF_V0_6_DEPLOYMENT_CHANNEL_USABILITY_GOAL.md` for the current
-direction and non-commitments.
+gates. The v0.6 deployment-channel usability goal was deferred. See
+`project/SAEF_V0_6_INVENTORY.md` and
+`project/SAEF_V0_6_DEPLOYMENT_CHANNEL_USABILITY_GOAL.md` for that history.
+A repository-only reconciliation closed the stale Shared Statistics
+deferral without another live activation or restart.
 
-The v0.5 MQTT runtime fileset is active, its two owners were migrated through
+### Historical release evidence
+
+The v0.5 MQTT runtime fileset was activated. Its two owners were migrated through
 the one-use transaction, and a supervised rapid-command scenario independently
 confirmed supersession without a new failure while restoring the starting
 device state. GitHub issue 1 is closed with the sanitized terminal report on
@@ -221,14 +231,10 @@ API audit and release-readiness documents for the exact boundary.
 
 The Diagnostics helper set covers configuration hashes, Registry metadata,
 Statistics and bounded error ring buffers; `RI-002` demonstrates their
-composition. The restricted deployment channel uses a hash-pinned OpenSSH
-forced command on Windows and the same SSH protocol from macOS or a suitable
-iPhone/iPad terminal. Channel version 8 is installed and live-verified; it
-preserves runtime-fileset deployments and exposes target-bound standalone
-module deployment only for separately installed, hash-pinned profiles. The
-first such profile is OwnTracks. No other module receives authority from that
-installation, and the channel does not expose a general remote PowerShell
-session.
+composition. The restricted deployment channel used a hash-pinned OpenSSH
+forced command on Windows. Version 8 was qualified for runtime filesets and
+separately approved standalone module profiles, initially OwnTracks.
+That evidence grants no current installation or deployment authority.
 
 The v0.5 release also contains a repository-complete scope-bound approval
 path for channel version 8. It turns one reviewed standalone-module plan into
@@ -249,7 +255,7 @@ combined output bounds and process-tree termination, and keeps approval
 capabilities out of ordinary child command lines. The exact contract passed
 Windows PowerShell 5.1 qualification, was installed with protected backup and
 postflight, and was then exercised by the OwnTracks approval profile. The
-channel remains version 8 with the same five remote verbs. Every later source
+channel retained version 8 with the same five remote verbs. Every later source
 generation or target still requires its own exact qualification and
 installation gate.
 

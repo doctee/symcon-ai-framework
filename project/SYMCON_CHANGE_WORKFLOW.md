@@ -60,6 +60,29 @@ ownership migration, not a shortcut justified by this document.
 Store forks require an explicit fork decision, retained upstream identity and
 a named update/maintenance responsibility; do not fork automatically.
 
+### Resuming work from the legacy Windows deployment channel
+
+Treat the legacy Windows deployment channel as retired from routine work.
+Do not propose it for new work or as a fallback. Before continuing an older
+task, check current ownership, scope and an independent recovery source.
+
+- Use native Symcon MCP for regular scripts and directly maintained own modules.
+- For Git/Store libraries use the [library update path](SYMCON_MODULE_INSTALLATION.md),
+  not direct file writes to the installed copy.
+- If an installed transaction still owns the target or ownership is uncertain,
+  stop and resolve the binding separately. Do not bypass it or restart an old plan.
+
+Keep the existing approval, backup, validation, reload scope, independent
+read-back and conditional rollback requirements.
+
+Old mirrors, filesets, adapter pointers and approval receipts are evidence,
+not instructions to redeploy. Do not recreate the old global bootstrap, SSH
+account, gateway or target binding on restore. If a necessary tool is missing,
+follow the [MCP availability checks](SYMCON_MCP_SCRIPT_READBACK.md) and
+report an unresolved gap. A disabled account does not release an existing
+transaction contract or authorize deletion. Require explicit evidence of
+ownership transfer; preserve unresolved holds and historical readers.
+
 ## Small-change sequence
 
 1. Define target, purpose, owner, route, allowed effects and success criteria.

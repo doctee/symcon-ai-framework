@@ -1,9 +1,9 @@
 # Standalone Symcon module deployment channel
 
-**Status:** Channel version 8 is installed and live-verified. The initial empty
-standalone-module allowlist was later extended by the separately gated
-OwnTracks pilot target; further target changes remain independent channel
-mutations.
+**Status:** Historical version 8 design and qualification record. This is
+not an installation recommendation or evidence of current ownership.
+For current work see [route selection](SYMCON_CHANGE_WORKFLOW.md).
+Preserve outstanding transaction and recovery obligations.
 
 ## Shared-impact inventory
 

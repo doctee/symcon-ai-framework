@@ -68,9 +68,10 @@ Ergebnisse entsprechend dem konkreten MCP-Vertrag auswerten; beim
 Legacy-Codekanal Transportfehler, Ausführungsfehler und Truncation getrennt prüfen.
 Keine Geräteaktionen, manuellen Serverdateitransporte oder Neustarts ableiten.
 
-Erst wenn die erforderliche MCP-Bindung oder eine geeignete Modulfunktion
-tatsächlich fehlt, den Fehler melden und einen anderen Live-Kanal ausdrücklich
-freigeben lassen. Eine manuelle Installation über die Modulverwaltung bleibt möglich.
+Fehlt die erforderliche MCP-Bindung oder eine geeignete Modulfunktion nach
+der Prüfung weiterhin, stoppen und die Lücke melden. Eine manuelle Installation
+über die Modulverwaltung bleibt nach eigener Freigabe möglich. Der alte
+Windows-Deploymentkanal ist keine Ausweichlösung.
 
 ## Direkte Pflege eigener Module
 
@@ -99,10 +100,18 @@ ersetzen diese nicht ohne ausdrücklich geprüfte Migration.
 
 ## Abgrenzung zum Windows-Deployment
 
-Der [Standalone-Deploymentkanal](STANDALONE_MODULE_DEPLOYMENT_CHANNEL.md) beschreibt
-zusätzlich konkrete zielgebundene Windows-Adapter und deren Freigaben. Er ist nicht
-Voraussetzung für jede neue, regulär per Git-Modulverwaltung installierte Bibliothek.
-Ein neuer Windows-Adapter darf nicht nur für das Verpacken einer Git-Bibliothek entstehen.
+Der [Standalone-Deploymentkanal](STANDALONE_MODULE_DEPLOYMENT_CHANNEL.md)
+dokumentiert historische Windows-Adapter. Bei der Fortsetzung älterer Arbeiten
+zuerst [Zuständigkeit und Rückweg prüfen](SYMCON_CHANGE_WORKFLOW.md).
+Git- und Store-Bibliotheken über die jeweilige Modulverwaltung aktualisieren,
+nicht die installierte Kopie direkt bearbeiten. Für die Verpackung einer
+Git-Bibliothek keinen neuen Windows-Adapter erstellen.
+
+Für direkt gepflegte eigene Module ist der native MCP-Weg der Regelfall.
+Den alten Kanal weder vorschlagen
+noch aus Übergaben, Installern oder Sicherungen reaktivieren. Bei ungeklärter
+oder fortbestehender Transaktionsbindung stoppen und die Zuständigkeit separat
+klären. Eine Kontosperre allein ändert die Zuständigkeit nicht.
 
 Offizielle Quellen:
 [Modulverwaltung](https://www.symcon.de/de/llms/modules/module-control.md),
