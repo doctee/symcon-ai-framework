@@ -2580,6 +2580,49 @@ assertLifecycle(
     'Explicit disable did not cancel pending kernel reconciliation.'
 );
 
+$disabledSnapshot = $disableWinsAccount->testSnapshotPersistentState();
+foreach ([0, 1, 4] as $failures) {
+    $startup = new MqttLifecycleAccount($accountId, $clock, $transport);
+    $startup->Create();
+    $startup->testRestorePersistentState($disabledSnapshot);
+    $clock->advance(1);
+    $startup->testSetKernelStartTime($clock->now());
+    $lifecycleConfigurationReadCounts = [];
+    $lifecycleConfigurationReadFailures = [$webSocketId => $failures];
+    $GLOBALS['navimowKernelRunlevel'] = 10102;
+    $startup->ApplyChanges();
+    $startup->ProcessMqttLifecycle();
+    assertLifecycle(
+        $lifecycleConfigurationReadCounts === [] && $lifecycleOperations === []
+            && $startup->testTimerInterval('MqttLifecycle') === 60000,
+        'Disabled startup accessed Core before readiness or lost its fallback.'
+    );
+    $GLOBALS['navimowKernelRunlevel'] = KR_READY;
+    if ($failures === 0) {
+        $startup->MessageSink(20, 0, IPS_KERNELSTARTED, []);
+    } else {
+        $clock->advance(60);
+        $startup->ProcessMqttLifecycle();
+    }
+    foreach ([15, 30, 60, 120] as $index => $delay) {
+        assertLifecycle(
+            $startup->testTimerInterval('MqttLifecycle') === $delay * 1000,
+            'Unexpected startup backoff.'
+        );
+        $clock->advance($delay);
+        $startup->ProcessMqttLifecycle();
+        if ($index >= $failures) {
+            break;
+        }
+    }
+    assertLifecycle(
+        $startup->testTimerInterval('MqttLifecycle') === 0
+            && $lifecycleConfigurationReadCounts[$webSocketId] === min(4, $failures + 1)
+            && $lifecycleOperations === [] && $credentialCalls === $credentialCallsBeforeDisableWins,
+        'Disabled recovery mutated clean transport, fetched credentials or exceeded retry limit.'
+    );
+}
+
 $malformedAccount = new MqttLifecycleAccount(
     4102,
     $clock,
