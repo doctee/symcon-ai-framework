@@ -418,6 +418,16 @@ if (!class_exists('IPSModule')) {
     }
 }
 
+if (!defined('KR_READY')) {
+    define('KR_READY', 10103);
+}
+if (!function_exists('IPS_GetKernelRunlevel')) {
+    function IPS_GetKernelRunlevel(): int
+    {
+        return $GLOBALS['navimowKernelRunlevel'] ?? KR_READY;
+    }
+}
+
 if (!defined('IPS_KERNELSTARTED')) {
     define('IPS_KERNELSTARTED', 10001);
 }
