@@ -3,7 +3,18 @@ declare(strict_types=1);
 
 define('VARIABLETYPE_STRING', 3);
 define('VARIABLE_ACTION_DISABLED', 1);
-require_once __DIR__ . '/../distribution/libs/Navimow/SeasonState.php';
+class IPSModule
+{
+    protected function ReadPropertyString(string $name): string
+    {
+        return $GLOBALS['properties'][10][$name];
+    }
+}
+require_once __DIR__ . '/../distribution/NavimowAccount/module.php';
+function NAVAC_GetSeasonStatus(int $account, int $source): string
+{
+    return $account === 10 ? (new NavimowAccount())->GetSeasonStatus($source) : '{}';
+}
 require_once __DIR__ . '/../tools/season-controller.php';
 
 $config = ['state' => 1, 'mode' => 2, 'info' => 3, 'supply' => 4, 'rawSupply' => 5,
@@ -110,7 +121,7 @@ function NAVDV_RefreshLocalMap(int $id): void
 }
 function IPS_GetVariable(int $id): array
 {
-    return ['VariableUpdated' => time()];
+    return ['VariableUpdated' => time(), 'VariableType' => VARIABLETYPE_STRING];
 }
 function checkSeason(bool $pass, string $message): void
 {
@@ -122,6 +133,16 @@ function changeSeason(int $value): void
 {
     navimowSeasonController($GLOBALS['config'], ['SENDER' => 'WebFront', 'VARIABLE' => 2, 'VALUE' => $value]);
 }
+$beforeState = $values[1];
+$properties[10]['SeasonStateVariable'] = '2';
+try {
+    changeSeason(1);
+    throw new LogicException('Wrong season source accepted.');
+} catch (RuntimeException $e) {
+    checkSeason(str_contains($e->getMessage(), 'Invalid or changed'), 'Wrong binding error.');
+}
+checkSeason($values[1] === $beforeState && !$calls && !$timers && !$legacyHidden, 'Invalid source caused action.');
+$properties[10]['SeasonStateVariable'] = '1';
 changeSeason(1);
 checkSeason($legacyAction === VARIABLE_ACTION_DISABLED && $legacyHidden, 'Legacy action not blocked.');
 $actual = json_decode($properties[12]['DeviceSettings'], true);

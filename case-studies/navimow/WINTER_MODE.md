@@ -18,6 +18,13 @@ scenario and does not operate the mower or change its schedule.
 
 ## Installation coordinator
 
+Use `NAVAC_GetSeasonStatus($accountID, $stateID)` instead of importing module
+files from scripts. This reads only the configured local state. A missing
+interface, empty object, error or anything other than a strict boolean
+`commandsAllowed === true` blocks command consumers. The controller checks
+the persisted state while holding the season lock. Update the account first,
+verify the passive response, then migrate scripts; reverse that order on rollback.
+
 `tools/season-controller.php` is an installation-bound script body, not an
 automatically installed module component. Bind positive, verified IDs privately.
 It owns state, a native mode selection, explanatory text and a derived supply
@@ -31,6 +38,12 @@ power-hint script using the same state. The power action and coordinator use
 the semaphore `NavimowSeason:<state ID>`. Replace only the mower's central
 supply-warning trigger source with the derived input. A disabled event alone
 is insufficient where the aggregator still reads its source variable.
+
+Provision the power hint's integer state and station-power change event
+separately. Verify their parent, idents, types, trigger source and script
+action before migration. Keep the existing state and activation setting.
+The runtime must not create objects, rewrite event bindings or re-enable a
+disabled event. A missing or invalid state requires explicit repair.
 
 Optional legacy action bindings disable the existing variable action and hide
 its visualization link during winter and commissioning. Preserve both original
