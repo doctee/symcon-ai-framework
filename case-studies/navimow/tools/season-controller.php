@@ -51,7 +51,30 @@ function navimowSeasonController(array $config, array $request): void
         $label = $readLabel($state);
         $mode = $state['mode'];
         $requested = null;
-        if (($request['SENDER'] ?? '') === 'WebFront' || ($request['SENDER'] ?? '') === 'Action') {
+        $actionSender = in_array($request['SENDER'] ?? '', ['WebFront', 'Action'], true);
+        $maintenance = false;
+        if (array_key_exists('maintenance', $config)) {
+            $id = $config['maintenance'];
+            if (!is_int($id) || $id <= 0 || !IPS_VariableExists($id) || !is_bool(GetValue($id))) {
+                throw new RuntimeException('Invalid station maintenance binding.');
+            }
+            if ($actionSender && ($request['VARIABLE'] ?? null) === $id) {
+                if (!is_bool($request['VALUE'] ?? null)) {
+                    throw new RuntimeException('Invalid maintenance action.');
+                }
+                // Disarm before releasing; never turn a stored OFF into a new edge.
+                if (!IPS_SetScriptTimer($config['powerScript'], 0)) {
+                    throw new RuntimeException('Station timer could not be stopped.');
+                }
+                SetValueBoolean($id, $request['VALUE']);
+                if (GetValueBoolean($id) !== $request['VALUE']) {
+                    throw new RuntimeException('Maintenance action failed.');
+                }
+                $actionSender = false;
+            }
+            $maintenance = GetValueBoolean($id);
+        }
+        if ($actionSender) {
             if (($request['VARIABLE'] ?? null) !== $config['mode'] || !is_int($request['VALUE'] ?? null)) {
                 throw new RuntimeException('Invalid season action.');
             }
@@ -139,7 +162,7 @@ function navimowSeasonController(array $config, array $request): void
             NAVDV_RefreshLocalMap($config['device']);
         }
         SetValueInteger($config['mode'], ['season' => 0, 'winter' => 1, 'commissioning' => 2][$mode]);
-        SetValueBoolean($config['supply'], $mode !== 'season' || GetValueBoolean($config['rawSupply']));
+        SetValueBoolean($config['supply'], $mode !== 'season' || $maintenance || GetValueBoolean($config['rawSupply']));
         SetValueString($config['info'], $label !== '' ? $label : 'Saisonbetrieb');
     } catch (Throwable $exception) {
         if (

@@ -51,7 +51,7 @@ function IPS_SetHidden(int $id, bool $hidden): void
 }
 function IPS_VariableExists(int $id): bool
 {
-    return ($id > 0 && $id < 10) || $id === 16;
+    return ($id > 0 && $id < 10) || $id === 16 || $id === 18;
 }
 function IPS_InstanceExists(int $id): bool
 {
@@ -112,16 +112,18 @@ function IPS_ApplyChanges(int $id): void
 {
     $GLOBALS['calls'][] = $id;
 }
-function IPS_SetScriptTimer(int $id, int $interval): void
+function IPS_SetScriptTimer(int $id, int $interval): bool
 {
     $GLOBALS['timers'][$id] = $interval;
+    return true;
 }
 function NAVDV_RefreshLocalMap(int $id): void
 {
 }
 function IPS_GetVariable(int $id): array
 {
-    return ['VariableUpdated' => time(), 'VariableType' => VARIABLETYPE_STRING];
+    return ['VariableUpdated' => time(), 'VariableType' => VARIABLETYPE_STRING,
+        'VariableChanged' => $GLOBALS['changed'][$id] ?? 100];
 }
 function checkSeason(bool $pass, string $message): void
 {
