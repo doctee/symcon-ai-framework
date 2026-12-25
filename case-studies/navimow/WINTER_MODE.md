@@ -1,5 +1,14 @@
 # Seasonal storage
 
+The optional station maintenance switch is independent of the season. Bind
+`maintenance` to a persistent boolean with the season controller as custom
+action. Both manual transitions cancel the power timer without switching.
+The hold masks only the derived supply warning. It is not electrical isolation.
+Bind `tools/station-power.php` to the raw supply change and script timer only.
+Only a fresh seasonal OFF after boot and release arms ten minutes. An overdue
+callback (more than one minute late) or failed command requires manual review;
+there is no automatic retry. Keep the raw control separate from the hold.
+
 `SeasonStateVariable` is an optional string property on Account and Device.
 An empty property preserves existing installations. A configured missing,
 invalid or incomplete state blocks mower commands and normal status polling.
