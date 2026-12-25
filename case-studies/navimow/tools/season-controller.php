@@ -27,13 +27,28 @@ function navimowSeasonController(array $config, array $request): void
     if (!isset($config['powerScript']) || $config['powerScript'] <= 0 || !IPS_ScriptExists($config['powerScript'])) {
         throw new RuntimeException('Invalid power script.');
     }
+    if (!function_exists('NAVAC_GetSeasonStatus')) {
+        throw new RuntimeException('Season interface unavailable.');
+    }
+    $readLabel = static function (array $state) use ($config): string {
+        $status = json_decode(NAVAC_GetSeasonStatus($config['account'], $config['state']), true, 8, JSON_THROW_ON_ERROR);
+        if (
+            ($state['version'] ?? null) !== 1 || !is_string($status['label'] ?? null)
+            || ($status['mode'] ?? null) !== ($state['mode'] ?? null)
+            || ($status['since'] ?? null) !== ($state['since'] ?? null)
+            || ($status['applied'] ?? null) !== ($state['applied'] ?? null)
+        ) {
+            throw new RuntimeException('Invalid or changed season state.');
+        }
+        return $status['label'];
+    };
     $lock = 'NavimowSeason:' . $config['state'];
     if (!IPS_SemaphoreEnter($lock, 3000)) {
         throw new RuntimeException('Season transition busy; no change.');
     }
     try {
         $state = json_decode(GetValueString($config['state']), true, 16, JSON_THROW_ON_ERROR);
-        Navimow\SeasonState::decode(json_encode($state, JSON_THROW_ON_ERROR));
+        $label = $readLabel($state);
         $mode = $state['mode'];
         $requested = null;
         if (($request['SENDER'] ?? '') === 'WebFront' || ($request['SENDER'] ?? '') === 'Action') {
@@ -118,13 +133,13 @@ function navimowSeasonController(array $config, array $request): void
             }
             $state['applied'] = true;
             SetValueString($config['state'], json_encode($state, JSON_THROW_ON_ERROR));
+            $label = $readLabel($state);
             IPS_ApplyChanges($config['account']);
             IPS_ApplyChanges($config['device']);
             NAVDV_RefreshLocalMap($config['device']);
         }
         SetValueInteger($config['mode'], ['season' => 0, 'winter' => 1, 'commissioning' => 2][$mode]);
         SetValueBoolean($config['supply'], $mode !== 'season' || GetValueBoolean($config['rawSupply']));
-        $label = Navimow\SeasonState::label($state);
         SetValueString($config['info'], $label !== '' ? $label : 'Saisonbetrieb');
     } catch (Throwable $exception) {
         if (

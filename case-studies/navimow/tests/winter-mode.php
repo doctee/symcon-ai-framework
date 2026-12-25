@@ -53,6 +53,14 @@ winterAssert(str_contains($device->GetVisualizationTile(), 'Winterpause'), 'Wint
 $account = new NavimowAccount(4445);
 $account->Create();
 $account->testSetProperty('SeasonStateVariable', '9876');
+$status = static fn (): array => json_decode($account->GetSeasonStatus(9876), true, 8, JSON_THROW_ON_ERROR);
+winterAssert($status() === [
+    'mode' => 'winter', 'since' => '2026-11-22', 'applied' => true,
+    'commandsAllowed' => false, 'label' => 'Winterpause - eingelagert seit 22.11.2026',
+], 'Unexpected winter descriptor.');
+foreach ([0, -1, 9875] as $wrong) {
+    winterAssert($account->GetSeasonStatus($wrong) === '{}', 'Wrong source accepted.');
+}
 $account->PollReadOnlyStatus();
 $account->WakePolling();
 winterAssert($account->testTimerInterval('PollStatus') === 0, 'Winter polling timer active.');
@@ -65,11 +73,21 @@ winterAssert(($result['kind'] ?? null) === 'season', 'Direct account command not
 
 foreach (['', 'broken', '{}', '{"version":1,"mode":"season","since":"","applied":false}'] as $bad) {
     $seasonJson = $bad;
+    winterAssert(($status()['commandsAllowed'] ?? false) === false, 'Invalid or incomplete state allowed commands.');
     winterAssert(!Navimow\SeasonState::allowsCommands(Navimow\SeasonState::read('9876')), 'Invalid state allowed commands.');
 }
 winterAssert(!Navimow\SeasonState::allowsRead(Navimow\SeasonState::read('0')), 'Root reference accepted.');
 $seasonJson = json_encode(['version' => 1, 'mode' => 'commissioning', 'since' => '2026-11-22', 'applied' => true]);
 $state = Navimow\SeasonState::read('9876');
+winterAssert($status()['commandsAllowed'] === false, 'Commissioning allowed commands.');
+$seasonJson = '{"version":1,"mode":"season","since":"","applied":true,"private":"not exported"}';
+winterAssert($status()['commandsAllowed'] === true && !isset($status()['private']), 'Season response invalid.');
+foreach (['', '0', '09876', '9875'] as $badReference) {
+    $account->testSetProperty('SeasonStateVariable', $badReference);
+    winterAssert($account->GetSeasonStatus(9876) === '{}', 'Unbound account allowed commands.');
+}
+$account->testSetProperty('SeasonStateVariable', '9875');
+winterAssert($account->GetSeasonStatus(9875) === '{}', 'Missing variable accepted.');
 winterAssert(Navimow\SeasonState::allowsRead($state) && !Navimow\SeasonState::allowsCommands($state), 'Commissioning bypasses command guard.');
 winterAssert(Navimow\SeasonState::allowsCommands(Navimow\SeasonState::read('')), 'Unconfigured devices changed.');
 echo "winter-mode: PASS\n";
