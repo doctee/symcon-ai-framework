@@ -10,6 +10,22 @@ Helpers and templates should describe expected inputs, outputs, and edge cases.
 
 Where possible, test cases should be executable without a live private Symcon installation.
 
+### Object binding tests
+
+For changes to object lookup or reconciliation (RS-001.4 and RS-001.5 in
+[Symcon Standards](SYMCON_STANDARDS.md)), use isolated fixtures:
+
+1. Rename, reorder and change the icon of an existing object. Repeat setup
+   and run the normal path. Check that the same target is used, no duplicate
+   is created and user choices survive unless explicitly managed.
+2. Move an independent script or an intact group to another category.
+   Exercise its callers and events, including a same-Ident decoy under a
+   different parent. Verify unchanged target IDs, actions and archive
+   bindings. For a documented fixed location, test the specified rejection.
+3. Break a required owner-child relationship or supply a missing, ambiguous
+   or wrong-type target. Verify rejection before writes or device actions,
+   with no adoption, recreation or automatic move back.
+
 ## 3. Live-system tests
 
 Tests requiring a real Symcon installation must be clearly marked as integration tests.

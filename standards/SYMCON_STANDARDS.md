@@ -137,12 +137,28 @@ Object names are user-facing and may change. Object IDs differ between installat
 
 #### Recommended Practice
 
-Use the following priority order:
+Choose the reference according to the object's role:
 
-1. Ident below a known parent object
-2. Configured object path
-3. Explicit configuration value
-4. Hardcoded ObjectID only for local/private scripts
+- An independent script or the root of a functional group should remain
+  usable when moved to another organizational category. Use the script's
+  own identity or an explicit installation binding shared by its callers.
+  Do not require a fixed filing category or its ancestor chain merely to
+  recognize the object.
+- Resolve an owned child by Ident relative to its verified owner. An Ident
+  is unique among siblings, not across the whole tree. Moving the group
+  intact preserves this relationship; moving the child alone may break it.
+  For example, a scheduler may move with its timer and state variables
+  without accepting another scheduler's timer.
+- Require a specific parent or configured path only when the relationship
+  matters to the function, ownership or access boundary. Document what it
+  protects and what happens on mismatch. Keep installation-specific IDs
+  out of reusable logic.
+
+Verify the intended target, type and required ownership before acting. If
+an expected binding is missing, ambiguous or points to a different owner, stop before
+side effects. Do not search globally for the first matching Ident or name,
+or create a replacement just because the old path is empty. Review existing
+guards and all callers together before changing a binding.
 
 In PHP stored in IP-Symcon script objects, avoid bare five-digit decimal
 literals for values that are not ObjectIDs. Integrity tools may heuristically
@@ -203,15 +219,19 @@ Idempotency enables reproducible setup, safe reconfiguration and controlled migr
 For managed objects that are visible in the normal object tree, the initial
 display name, position and icon should normally be creation defaults rather
 than continuously enforced configuration. Users may rename and reorder these
-objects without losing the automation's technical identity. Reconciliation
-shall continue to use the stable Ident, verified parent relationship and
-recorded ownership metadata.
+objects without losing the automation's technical identity. Neither setup
+nor regular execution shall use the display name, position or icon as proof
+of identity. Reconciliation shall preserve user choices and use the technical
+binding defined in RS-001.4.
 
 An implementation may continuously manage presentation properties only when
 their exact value is functionally required or when the configuration explicitly
-declares presentation as managed. This exception must be documented. Changing
-an Ident, moving an owned object to another parent or changing its object type
-is not a presentation change and may be rejected as ownership drift.
+declares presentation as managed. This exception must be documented. For
+example, a list may follow the user's sort order without changing which
+device an action controls. Changing an Ident, object type or required owner
+is a technical change, not a presentation edit.
+
+See [Object binding tests](TESTING_STANDARDS.md#object-binding-tests).
 
 For compatibility, a reusable helper may retain an older presentation-managing
 default. New templates, references and reusable implementations shall still
