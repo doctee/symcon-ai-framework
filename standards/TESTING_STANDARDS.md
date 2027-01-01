@@ -140,7 +140,9 @@ applicable suite before promotion. A large check count is not coverage.
 Follow `project/SYMCON_MCP_SCRIPT_READBACK.md` for authorized live inspection.
 
 - Prefer direct script-content operations or own-module read tools for source.
-- For inspection, use `symcon_run_script_text_ex` only for bounded probes.
+- Use native Symcon MCP (Rust) for new inspections. If direct reads are
+  insufficient, require a separately authorized, bounded read-only probe.
+  Never treat a legacy execution contract as an automatic fallback.
   Administrative mutations require the separate live authorization described
   in `project/SYMCON_MODULE_INSTALLATION.md`.
 - For the legacy result channel, evaluate `transportError` and
@@ -318,6 +320,15 @@ remain separate gates.
 Scheduled agent tests, recurring observations and automatic follow-up checks
 shall minimize visible chat prompts and routine output. Repeating full plans
 and successful logs obscures findings without improving verification.
+
+### Changing the access route
+
+When migrating a scheduled check, preserve its target, schedule, reporting
+rules, data limits and observation progress. Read back the saved definition
+and distinguish configuration from acceptance. On the next regular run,
+verify the actual calls and complete results against the plan, including
+the absence of unapproved fallback. A missing natural event is not evidence
+that the corresponding branch worked. Do not trigger it to qualify the route.
 
 ### Visible prompt
 

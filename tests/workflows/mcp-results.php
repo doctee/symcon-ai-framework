@@ -398,6 +398,12 @@ $guidance = file_get_contents($root . '/project/SYMCON_MCP_SCRIPT_READBACK.md');
 $guidance = preg_replace('/\s+/', ' ', $guidance);
 foreach (
     [
+    'Default to native Symcon MCP (Rust) for new work.',
+    'Choose the least privileged approved route per operation, not per chat.',
+    'Never silently escalate, execute PHP or switch to the legacy server to fill a gap.',
+    'Do not create new legacy dependencies.',
+    'Verify complete results on a regular run',
+    'verify the replacement in a fresh session without the old connection.',
     '## Archive, utility and Store tools',
     'An enabled group is not a successful live test.',
     'Do not automatically amend active plans',
