@@ -3,7 +3,13 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
-$fixtures = $root . '/deployments/symcon/windows/adapters/schema-probe/';
+$fixtures = $root . '/tests/fixtures/media-carousel/schema-probe/';
+// Schema discovery validates present files but cannot detect a missing fixture.
+foreach (['library.json', 'SchemaProbe/module.json'] as $metadata) {
+    if (!is_file($fixtures . $metadata) || is_link($fixtures . $metadata)) {
+        throw new RuntimeException('Missing or unsafe schema probe metadata: ' . $metadata);
+    }
+}
 $source = (string) file_get_contents($root . '/case-studies/media-carousel/distribution/MediaCarousel/module.php');
 preg_match_all('/\$this->RegisterProperty(?:String|Integer|Boolean)\([^;]+;/', $source, $current);
 if (count($current[0]) !== 17) {

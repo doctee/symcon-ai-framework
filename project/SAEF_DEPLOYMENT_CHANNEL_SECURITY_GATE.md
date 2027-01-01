@@ -1,5 +1,10 @@
 # SAEF Deployment Channel Security Gate
 
+> **Historical record only.** The Windows deployment channel and its adapters
+> have been removed from the framework. The following status, paths and
+> procedures describe the former implementation, not instructions to install
+> or restore it. Use [the current workflow](SYMCON_CHANGE_WORKFLOW.md).
+
 **Result:** PASS; permanent account-alias hardening, deterministic early
 preflight status and channel version 8 are installed and independently verified
 

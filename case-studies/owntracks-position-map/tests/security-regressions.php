@@ -161,6 +161,10 @@ try {
     $migrated = $store->withSelection($key, 1021, static fn (array &$s): array => $s);
     assertSameValue($state['upstreamBytes'], $migrated['upstreamBytes'], 'Legacy migration reset consumed bytes.');
     assertSameValue(4, $migrated['upstreamRequests'], 'Legacy migration reset consumed requests.');
+    // A fresh store must accept the persisted format without resetting the budget.
+    $reopened = new OwnTracksTileMissStateStore($root . '/reservations', new OwnTracksTileDeadline(500));
+    $restored = $reopened->withSelection($key, 1021, static fn (array &$s): array => $s);
+    assertSameValue($migrated, $restored, 'Reopening format 2 changed the migrated state.');
     foreach (['{', str_repeat('x', 256 * 1024 + 1)] as $invalid) {
         file_put_contents($statePath, $invalid);
         $called = false;

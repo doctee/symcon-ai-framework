@@ -133,7 +133,7 @@ or as a fallback.
 
 ### Historical Windows deployment references
 
-These records and tools explain earlier deployments and recovery obligations.
+These records explain earlier deployments and recovery obligations.
 They are not instructions to restore access or restart an old deployment.
 Existing ownership, recovery and retention constraints still apply.
 
@@ -147,15 +147,11 @@ Existing ownership, recovery and retention constraints still apply.
 - `adr/ADR-0007-use-restricted-windows-deployment-channel.md`
 - `adr/ADR-0009-use-target-bound-standalone-module-deployment.md`
 - `adr/ADR-0010-use-scope-bound-one-click-deployment-approval.md`
-- `deployments/symcon/windows/Invoke-SaefDeploymentGateway.ps1`
-- `deployments/symcon/windows/Invoke-SaefRuntimeMirror.ps1`
-- `deployments/symcon/windows/Invoke-SaefScopeBoundApprovalRunner.ps1`
-- `deployments/symcon/windows/Invoke-SaefScopeBoundApprovalWindowsQualification.ps1`
-- `deployments/symcon/windows/Initialize-SaefScopeBoundApprovalProfile.ps1`
-- `deployments/symcon/windows/SaefRuntimeSourceMirror.php`
-- `deployments/symcon/windows/saef-deploy`
-- `tools/apply-approved-symcon-deployment.php`
-- `tools/build-symcon-module-deployment-package.php`
+
+The gateway, CLI, approval runner, restart and mirror tools, and standalone
+adapters have been removed. The [bounded child process contract](deployments/symcon/windows/README.md)
+is independent of this channel. Local ZIP compatibility tests do not provide
+an installation path.
 
 ## Private Data
 
@@ -236,28 +232,9 @@ forced command on Windows. Version 8 was qualified for runtime filesets and
 separately approved standalone module profiles, initially OwnTracks.
 That evidence grants no current installation or deployment authority.
 
-The v0.5 release also contains a repository-complete scope-bound approval
-path for channel version 8. It turns one reviewed standalone-module plan into
-one explicit **Jetzt anwenden** action while retaining qualification, fresh
-preflight, server lock ordering, independent postflight, automatic rollback
-and crash reconciliation as separate internal phases. Exact Windows
-PowerShell 5.1 qualification, protected profile installation and each live
-target activation remain independent gates. OwnTracks is the first reference
-profile; Media Carousel is a later reuse target. Standalone-module cross-root
-retention now has a repository implementation with OwnTracks as its first
-contract, but remains operationally disabled pending exact Windows PowerShell
-5.1 qualification and a separate channel installation. Permanent
-backup/quarantine deletion is not implemented.
-
-The v0.5 release adds a shared internal Windows child-process
-contract for hash-pinned PowerShell children. It provides explicit timeout,
-combined output bounds and process-tree termination, and keeps approval
-capabilities out of ordinary child command lines. The exact contract passed
-Windows PowerShell 5.1 qualification, was installed with protected backup and
-postflight, and was then exercised by the OwnTracks approval profile. The
-channel retained version 8 with the same five remote verbs. Every later source
-generation or target still requires its own exact qualification and
-installation gate.
+The v0.5 release included scope-bound approvals and a cross-root retention
+prototype. These are historical designs, not available deployment options.
+The bounded Windows child process helper remains independently tested.
 
 ## Licensing
 

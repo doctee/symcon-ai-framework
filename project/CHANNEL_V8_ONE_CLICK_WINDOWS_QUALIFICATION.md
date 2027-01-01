@@ -1,6 +1,11 @@
 # Channel v8 One-Click Windows Qualification
 
-Status: Exact Windows PowerShell 5.1 requalification and first protected
+> **Historical record only.** The Windows deployment channel and its adapters
+> have been removed from the framework. The following status, paths and
+> procedures describe the former implementation, not instructions to install
+> or restore it. Use [the current workflow](SYMCON_CHANGE_WORKFLOW.md).
+
+Status at the time: Exact Windows PowerShell 5.1 requalification and first protected
 OwnTracks profile installation complete
 
 ## Scope

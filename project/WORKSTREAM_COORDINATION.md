@@ -233,9 +233,8 @@ Ad-hoc pasted cleanup blocks have the same gates as repository tools and must
 not bypass a tool's safety hold. A negative string search must report review
 required, not safe-to-delete. Preserve byte-verified backups, quarantine first,
 and verify consumer paths/hashes after the move. Quarantine purge is a separate
-authorization after an explicit observation interval. Runtime retention apply
-is currently disabled in the legacy tool pending a qualified live-closure and
-quarantine workflow; updating this repository does not update installed copies.
+authorization after an explicit observation interval. The old retention
+tool has been removed. Repository changes do not update installed copies.
 
 ## Recommended Sequence
 

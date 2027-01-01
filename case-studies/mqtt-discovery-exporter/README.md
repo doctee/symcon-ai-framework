@@ -73,7 +73,6 @@ become an SAEF reference implementation.
 | `candidate/MqttDiscoveryExporterRuntime.php` | Runtime adapter for diagnostics, reconcile, MQTT execution, indexed dispatch and exact cleanup. |
 | `../../tests/mqtt-discovery-exporter/fixtures/discovery-capabilities.json` | Sanitized deterministic discovery fixtures for every supported capability combination. |
 | `../../deployments/symcon/mqtt-discovery-exporter.fileset.json` | Reviewed manifest for the portable filesystem deployment closure. |
-| `../../deployments/symcon/windows/Invoke-SaefSymconRestart.ps1` | External state-based G6 restart and rollback coordinator for Windows. |
 
 ## Engineering Boundary
 
@@ -153,7 +152,7 @@ replacement Windows PowerShell 5.1 qualification passed all five positive and
 six negative cases using only a cleaned scratch tree.
 
 Report 44 closes the separately gated production sequence. The current runtime
-fileset was activated through the restricted channel, two owners and their ten
+fileset was activated through the now-retired restricted channel, two owners and their ten
 events were migrated exactly once, and independent read-only inspection
 confirmed the resulting state. A passive observation remained intentionally
 inconclusive because no natural command occurred. The later supervised

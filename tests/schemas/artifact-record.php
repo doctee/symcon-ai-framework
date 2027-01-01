@@ -41,7 +41,7 @@ $check($record, true, 'prepared package distinct from runtime and transfer');
 $record->artifactId = '20260101T000000Z-012345abcdef';
 $record->workstream = 'media-carousel-package';
 $record->state = 'review-required';
-$record->producer = (object) ['name' => 'Start-SaefMediaCarouselSchemaPackage.ps1', 'revision' => str_repeat('a', 64)];
+$record->producer = (object) ['name' => 'SyntheticPackageProducer.ps1', 'revision' => str_repeat('a', 64)];
 $record->location = (object) ['path' => 'C:\\Synthetic\\media-carousel-package\\' . $record->artifactId, 'basis' => 'absolute'];
 $record->evidence->basis = 'local-observation';
 $record->evidence->checkedAtUtc = '2026-01-01T00:00:00.1234567Z';

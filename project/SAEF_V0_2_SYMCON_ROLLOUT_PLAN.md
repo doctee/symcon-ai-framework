@@ -1,5 +1,8 @@
 # SAEF v0.2 Symcon Rollout Plan
 
+> Historical v0.2 plan. The Windows channel and restart coordinator have
+> been retired. Do not execute this plan; see [current routes](SYMCON_CHANGE_WORKFLOW.md).
+
 ## Purpose
 
 This plan moves the released SAEF v0.2 deployment artifacts into an existing

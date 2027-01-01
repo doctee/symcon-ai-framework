@@ -1,6 +1,8 @@
 # ADR-0007: Use a restricted SSH command channel for Windows deployment
 
-Status: Accepted
+Status: Superseded for operational use by the [current change workflow](../project/SYMCON_CHANGE_WORKFLOW.md).
+The original decision below is retained as historical evidence only.
+
 Date: 2026-07-21
 
 ## Context

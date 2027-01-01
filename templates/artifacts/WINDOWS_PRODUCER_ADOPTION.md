@@ -1,6 +1,10 @@
 # Bounded Windows producer adoption
 
-Status: Focused Windows extraction test passed on 2026-10-19. No installed change.
+**Historical case study.** The starter and its Windows extraction test were
+removed with the channel. The paths and steps below describe that version,
+not a current operation. See the [storage standard](../../standards/ARTIFACT_STORAGE_STANDARDS.md).
+
+Status at the time: Focused Windows extraction test passed on 2026-10-19. No installed change.
 
 ## Selected producer
 

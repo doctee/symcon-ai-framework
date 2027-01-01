@@ -21,25 +21,24 @@ $contract = file_get_contents($windowsRoot . '/SaefChildProcess.ps1');
 $qualification = file_get_contents(
     $windowsRoot . '/Invoke-SaefChildProcessWindowsQualification.ps1'
 );
-$gateway = file_get_contents($windowsRoot . '/Invoke-SaefDeploymentGateway.ps1');
-$runner = file_get_contents($windowsRoot . '/Invoke-SaefScopeBoundApprovalRunner.ps1');
-$approvalQualification = file_get_contents(
-    $windowsRoot . '/Invoke-SaefScopeBoundApprovalWindowsQualification.ps1'
-);
-$initializer = file_get_contents($windowsRoot . '/Initialize-SaefDeploymentChannel.ps1');
 
 foreach (
     [
         'child process contract' => $contract,
         'child process qualification' => $qualification,
-        'gateway' => $gateway,
-        'approval runner' => $runner,
-        'approval qualification' => $approvalQualification,
-        'channel initializer' => $initializer,
     ] as $label => $source
 ) {
     assertSecureChildProcess(is_string($source), ucfirst($label) . ' is unreadable.');
 }
+
+$checksums = file($windowsRoot . '/SHA256SUMS', FILE_IGNORE_NEW_LINES);
+assertSecureChildProcess(
+    $checksums === [
+        hash('sha256', $qualification) . '  Invoke-SaefChildProcessWindowsQualification.ps1',
+        hash('sha256', $contract) . '  SaefChildProcess.ps1',
+    ],
+    'Windows helper or qualification checksums differ from the reviewed inventory.'
+);
 
 foreach (
     [
@@ -128,35 +127,5 @@ foreach (
         "Child process qualification fragment is missing: {$fragment}"
     );
 }
-
-foreach ([$gateway, $runner, $approvalQualification] as $source) {
-    assertSecureChildProcess(
-        str_contains($source, 'Invoke-SaefPowerShellChildProcess'),
-        'A migrated runtime owner does not use the secure child process contract.'
-    );
-    assertSecureChildProcess(
-        !str_contains($source, '& $powerShell')
-            && !str_contains($source, '& $powerShellExecutable'),
-        'A migrated runtime owner still launches Windows PowerShell directly.'
-    );
-}
-
-assertSecureChildProcess(
-    str_contains($gateway, 'SAEF_APPROVAL_ENVELOPE = $ApprovalEnvelopeBase64Url')
-        && !str_contains($gateway, "'-ApprovalEnvelopeBase64Url',"),
-    'Gateway exposes the approval capability on a child command line.'
-);
-assertSecureChildProcess(
-    str_contains($runner, '$env:SAEF_APPROVAL_ENVELOPE = $null')
-        && str_contains($runner, 'approvalEnvelopeSourceConflict')
-        && !str_contains($runner, "'-ApprovalEnvelopeBase64Url'"),
-    'Approval runner does not consume and clear the environment capability safely.'
-);
-assertSecureChildProcess(
-    str_contains($initializer, "'SaefChildProcess.ps1'")
-        && str_contains($initializer, 'childProcessContractPath = Join-Path $InstallRoot')
-        && str_contains($initializer, 'expectedChildProcessContractSha256 ='),
-    'Channel initializer does not install and pin the child process contract.'
-);
 
 fwrite(STDOUT, "secure-child-process: ok\n");

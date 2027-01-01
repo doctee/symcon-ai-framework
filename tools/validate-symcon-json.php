@@ -7,7 +7,7 @@ use Opis\JsonSchema\Validator;
 
 const SAEF_SYMCON_SCHEMA_DEFAULT_ROOTS = [
     'case-studies',
-    'deployments/symcon/windows/adapters',
+    'tests/fixtures/media-carousel/schema-probe',
     'dist/symcon',
 ];
 

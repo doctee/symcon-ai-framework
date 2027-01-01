@@ -21,7 +21,9 @@ visualization. It also does not introduce a general SAEF map API.
 
 [Rust reference compatibility](106-rust-reference-compatibility.md) replaces
 the native self-reference query with the SDK method and preserves the existing
-SAEF package update path.
+module behavior. Follow the [current change workflow](../../project/SYMCON_CHANGE_WORKFLOW.md)
+for updates. The channel-v8 records below describe historical transactions;
+the adapter and approval tools are no longer part of this repository.
 
 Security follow-up: [review 77](77-final-security-review.md),
 [correction 78](78-security-correction-and-supplemental-review.md), targeted
