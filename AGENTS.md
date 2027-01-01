@@ -130,21 +130,26 @@ controls the target, stop; do not edit around it or reactivate the channel.
 Follow `project/SYMCON_MCP_SCRIPT_READBACK.md` when inspecting an authorized live
 IP-Symcon installation.
 
-- Treat Symcon MCP as the mandatory default live channel. Before any live
-  read or mutation, confirm that the required Symcon MCP tools are callable.
+- Use native Symcon MCP (Rust) by default. Choose the least privileged
+  approved connection that can supply the required evidence. Prefer direct
+  read-only tools for inspection. Confirm callability before any live access.
+  Do not silently switch to a maintenance token, legacy MCP or PHP execution.
+  Do not introduce new legacy MCP dependencies. Keep existing explicitly
+  reviewed legacy operations within their scope pending separate migration.
 - If the expected MCP tools are not visible, repeat a complete tool discovery
   once. If they are still unavailable, stop and report the missing MCP binding.
 - Do not silently fall back to Computer Use, a browser, SSH, PowerShell or a
   temporary Symcon object. Any such fallback requires separate explicit user
   authorization after the MCP failure has been reported.
-- Prefer `symcon_get_script_content` or native `IPS_GetScriptContent` for
-  authorized script reads; use `module_list` / `module_read` for own-module
+- Prefer native `IPS_GetScriptContent` for authorized script reads;
+  use `module_list` / `module_read` for own-module
   files within the approved connection scope. Do not create
   marker variables or execute the target script when direct read-back is
   available.
-- For inspection, use `symcon_run_script_text_ex` only for bounded, explicitly
-  authorized probes. Administrative mutations require the separate live gate
-  in `project/SYMCON_MODULE_INSTALLATION.md`.
+- For inspection, use native text execution only for explicitly authorized,
+  bounded read-only probes when direct reads are insufficient. Keep the
+  same limits on previously approved legacy probes. Administrative mutations
+  require the separate live gate in `project/SYMCON_MODULE_INSTALLATION.md`.
 - For the legacy result channel, evaluate `transportError` and
   `executionError` separately. For native tools, inspect all content and
   structured verdicts as well as `isError`; missing legacy fields are not

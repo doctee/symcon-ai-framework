@@ -15,6 +15,29 @@ disguised as probes. Tool availability never grants operation authority.
 This workflow is operational guidance. It must not be used to persist private
 script content or installation metadata in public artifacts.
 
+## Native-first selection
+
+Default to native Symcon MCP (Rust) for new work. Choose the least privileged
+approved route per operation, not per chat. Prefer direct read-only calls.
+A read method listed only on a maintenance connection still requires approval
+for that connection and scope. Never silently escalate, execute PHP or switch
+to the legacy server to fill a gap. Do not create new legacy dependencies.
+
+Preserve already approved legacy operations until separately migrated.
+For recurring checks, map each required result, bound and failure signal to
+its replacement. Verify complete results on a regular run without repeating
+device requests, mutations or observations. A catalog entry or a successful
+transport does not establish parity. Report missing evidence as incomplete.
+Changing schedules, credentials, mandatory client bindings or service state
+requires separate authorization. Migration does not revive the retired
+Windows deployment channel.
+
+Before retiring a connection, distinguish historical calls from active
+dependencies. Check scheduled and interactive clients, startup requirements
+and other users of the service. In a separately approved trial, verify the
+replacement in a fresh session without the old connection. A client change
+does not authorize stopping a shared host or removing credentials.
+
 ## Preferred read-back workflow
 
 1. Obtain authorization for the target and purpose.
@@ -23,8 +46,8 @@ script content or installation metadata in public artifacts.
 3. If the expected tools are not visible, repeat complete tool discovery once.
 4. If they remain unavailable, stop and report that the Symcon MCP binding is
    missing. Do not silently change channels.
-5. Read authorized script source directly with `symcon_get_script_content`
-   or native `IPS_GetScriptContent`, using the already approved connection.
+5. Read authorized script source directly with native `IPS_GetScriptContent`.
+   Use `symcon_get_script_content` only for an existing reviewed legacy route.
    For own-module files use `module_list` and `module_read` when available
    within the approved scope.
 6. Inspect the result in transient working context; retain an authorized
@@ -97,8 +120,9 @@ contracts until equivalent evidence and scope have been established.
 
 - Obtain authorization for the target and purpose before reading source.
 - Prefer direct read-only MCP operations over stateful marker workarounds.
-- Treat `symcon_run_script_text_ex` as code execution, not as source read-back.
-  Its probe text must not mutate production state.
+- Treat all text execution, including legacy `symcon_run_script_text_ex`,
+  as code execution, not as source read-back. Inspection probes must not
+  mutate production state.
 - Do not return or record object IDs, object names, topics, hostnames,
   credentials or source content in public SAEF documents.
 - If an explicitly authorized fallback requires a temporary object, use a
@@ -336,9 +360,9 @@ provide dated context, not authorization or a substitute for the current API.
 
 ## Longer read-only probes
 
-Keep `symcon_run_script_text_ex` probes small and bounded. If an analyzer cannot
-reasonably run through that channel, a temporary script is a live-system code
-mutation and may be used only after explicit authorization:
+Keep read-only probes small and bounded. If an analyzer cannot reasonably
+run within the approved limits, stop. A temporary script is a live-system
+code mutation and may be used only after explicit authorization:
 
 1. obtain explicit user authorization because creating a temporary script is a
    live-system code mutation;
