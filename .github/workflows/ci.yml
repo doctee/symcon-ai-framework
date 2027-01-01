@@ -33,6 +33,8 @@ jobs:
           $child = Join-Path $root 'SaefChildProcess.ps1'
           $qualification = Join-Path $root 'Invoke-SaefChildProcessWindowsQualification.ps1'
           $status = Join-Path $env:RUNNER_TEMP 'child-process-qualification.local.json'
+          # .NET Framework can emit the console encoding's preamble on an otherwise empty pipe.
+          [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
           & $qualification -ChildProcessContractPath $child -ExpectedChildProcessContractSha256 (Get-FileHash $child).Hash.ToLowerInvariant() -StatusPath $status
           $qualificationExit = $LASTEXITCODE
           Get-Content -LiteralPath $status -Raw
