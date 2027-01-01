@@ -1,6 +1,11 @@
 # MediaCarousel repeatable deployment
 
-Status: recovery, code-only reseal, baseline reconciliation and atomic
+> **Historical record only.** The Windows deployment channel and its adapters
+> have been removed from the framework. The following status, paths and
+> procedures describe the former implementation, not instructions to install
+> or restore it. Use [the current workflow](SYMCON_CHANGE_WORKFLOW.md).
+
+Status at the time: recovery, code-only reseal, baseline reconciliation and atomic
 profile/bootstrap composition implemented. Exact-revision qualification,
 reviewed private packaging and independent installed postflight remain gates.
 

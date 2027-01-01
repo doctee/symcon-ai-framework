@@ -21,100 +21,23 @@ jobs:
       - name: Verify exact ControlLight color feedback across PHP versions
         run: php tests/control-light/z2m-color-feedback.php
 
-  runtime-retention-safety-windows:
-    runs-on: windows-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-      - name: Reject unsafe runtime retention using synthetic files only
-        shell: powershell
-        run: ./tests/deployments/runtime-retention-safety.ps1
-
-  standalone-cross-root-retention-windows:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-      - name: Qualify synthetic cross-root retention on Windows PowerShell 5.1
-        shell: powershell
-        run: |
-          $root = Join-Path $PWD 'deployments/symcon/windows'
-          $consumer = Join-Path $root 'Invoke-SaefStandaloneModuleCrossRootRetention.ps1'
-          $child = Join-Path $root 'SaefChildProcess.ps1'
-          $qualification = Join-Path $root 'Invoke-SaefStandaloneModuleCrossRootRetentionWindowsQualification.ps1'
-          $status = Join-Path $env:RUNNER_TEMP 'cross-root-retention-qualification.local.json'
-          & $qualification -RetentionScriptPath $consumer -ExpectedRetentionScriptSha256 (Get-FileHash $consumer).Hash.ToLowerInvariant() -ChildProcessContractPath $child -ExpectedChildProcessContractSha256 (Get-FileHash $child).Hash.ToLowerInvariant() -StatusPath $status
-          $qualificationExit = $LASTEXITCODE
-          Get-Content -LiteralPath $status -Raw
-          exit $qualificationExit
-
-  scope-bound-approval-windows:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [saef-owntracks-position-map, saef-media-carousel]
-    steps:
-      - uses: actions/checkout@v6
-      - name: Qualify isolated approval runner and profile installer
-        shell: powershell
-        run: ./tests/deployments/scope-bound-approval-native.ps1 -TargetId '${{ matrix.target }}'
-
-  channel-target-addition-windows:
+  bounded-child-process-windows:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - name: Qualify additive channel maintenance on Windows PowerShell 5.1
-        shell: powershell
-        run: ./tests/deployments/channel-target-addition.ps1
-      - name: Qualify compatible OwnTracks and explicit MediaCarousel state provisioning
-        shell: powershell
-        run: ./tests/deployments/adapter-state-profiles.ps1
-      - name: Qualify complete MediaCarousel target installation without live RPC
-        shell: powershell
-        run: ./tests/deployments/media-carousel-target-installation.ps1
-      - name: Qualify atomic MediaCarousel binding generation without live RPC
-        shell: powershell
-        run: ./tests/deployments/media-carousel-binding-update.ps1
-      - name: Qualify atomic MediaCarousel approval bootstrap without live RPC
-        shell: powershell
-        run: ./tests/deployments/media-carousel-bootstrap.ps1
-
-  media-carousel-schema-windows:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-      - name: Qualify complete installed MediaCarousel approval pipeline with loopback RPC
+      - name: Qualify the isolated PowerShell child process contract
         shell: powershell
         run: |
-          & ./tests/deployments/media-carousel-fit-transaction.ps1 -ApprovalPipeline
+          $root = Join-Path $PWD 'deployments/symcon/windows'
+          $child = Join-Path $root 'SaefChildProcess.ps1'
+          $qualification = Join-Path $root 'Invoke-SaefChildProcessWindowsQualification.ps1'
+          $status = Join-Path $env:RUNNER_TEMP 'child-process-qualification.local.json'
+          # .NET Framework can emit the console encoding's preamble on an otherwise empty pipe.
+          [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+          & $qualification -ChildProcessContractPath $child -ExpectedChildProcessContractSha256 (Get-FileHash $child).Hash.ToLowerInvariant() -StatusPath $status
           $qualificationExit = $LASTEXITCODE
-          Get-Content ./tests/deployments/media-carousel-windows-qualification-status.local.json
-          exit $qualificationExit
-      - name: Qualify MediaCarousel schema transition on Windows PowerShell 5.1
-        shell: powershell
-        run: ./tests/deployments/media-carousel-fit-schema.ps1
-      - name: Qualify durable MediaCarousel recovery state
-        shell: powershell
-        run: ./tests/deployments/media-carousel-recovery-state.ps1
-      - name: Qualify target-bound reseal and preserved configuration baseline
-        shell: powershell
-        run: ./tests/deployments/media-carousel-reseal-contract.ps1
-      - name: Qualify actual MediaCarousel reseal and consecutive baseline advances
-        shell: powershell
-        run: ./tests/deployments/media-carousel-reseal-transaction.ps1
-      - name: Qualify isolated schema probe without live Symcon
-        shell: powershell
-        run: ./tests/deployments/media-carousel-schema-probe.ps1
-      - name: Qualify real adapter transactions against synthetic loopback RPC
-        shell: powershell
-        run: |
-          & ./tests/deployments/media-carousel-fit-transaction.ps1
-          $qualificationExit = $LASTEXITCODE
-          Get-Content ./tests/deployments/media-carousel-windows-qualification-status.local.json
+          Get-Content -LiteralPath $status -Raw
           exit $qualificationExit
 
   validate:

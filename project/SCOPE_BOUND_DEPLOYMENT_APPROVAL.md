@@ -1,6 +1,11 @@
 # Scope-Bound Deployment Approval
 
-Status: Stable Draft 1.0, repository implementation, exact Windows
+> **Historical record only.** The Windows deployment channel and its adapters
+> have been removed from the framework. The following status, paths and
+> procedures describe the former implementation, not instructions to install
+> or restore it. Use [the current workflow](SYMCON_CHANGE_WORKFLOW.md).
+
+Status at the time: Stable Draft 1.0, repository implementation, exact Windows
 qualification and first OwnTracks live use complete
 
 ## Purpose

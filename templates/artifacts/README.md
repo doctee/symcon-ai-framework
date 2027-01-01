@@ -6,10 +6,8 @@ Reuse equivalent facts from the authoritative change/workstream/deployment
 record; add a sidecar only for missing lifecycle information. Do not introduce
 a second mutable inventory of a hash-pinned fileset.
 
-For the existing Windows MediaCarousel extraction producer, see
-[bounded Windows adoption](WINDOWS_PRODUCER_ADOPTION.md). Its optional layout
-reuses the existing path/ACL validator and passed a focused Windows extraction
-test. Productive use and real package dispatch remain separate gates.
+The [former Windows extraction producer](WINDOWS_PRODUCER_ADOPTION.md)
+is retained as a case study only; the executable starter has been retired.
 
 ## Fields
 
@@ -51,7 +49,7 @@ integration, live policy enforcement and cleanup remain separate work.
 
 ## Local package builders
 
-For new POSIX-local runtime/module package plans use
+The offline ZIP compatibility tests cover the former POSIX-local plans in
 [RUNTIME_PACKAGE_PLAN_V2.example.json](RUNTIME_PACKAGE_PLAN_V2.example.json) or
 [MODULE_PACKAGE_PLAN_V2.example.json](MODULE_PACKAGE_PLAN_V2.example.json).
 These replace `outputPath` with explicit private `storage` configuration; all
@@ -76,7 +74,7 @@ trusted local control throughout execution; path checks are not race-proof
 against a malicious concurrent filesystem writer. POSIX mode checks do not
 certify Windows or extended ACLs. Do not use a served, shared or production root.
 Windows-hosted version 2 producers fail closed pending separate qualification;
-the unchanged generated ZIP can still target the existing Windows channel.
+these ZIPs are not a supported installation path.
 
 Output is `<root>/<workstream>/<UTC>-<12-hex>/package.local.zip`, with an exact
 private input-plan copy, initial receipt, compact summary and completed artifact
@@ -90,10 +88,8 @@ No retry or cleanup is performed. A completed record means a built package,
 not installation, deployment qualification or disposal permission. No lifecycle
 metadata is added inside the deterministic deployment archive.
 
-Version 1 plans retain their output/result layout. Their historical examples and
-Windows checksum manifest are unchanged. New version 2 examples are the preferred
-starting point for future approved local preparation; this does not migrate any
-existing plan, package or producer installation. Test with
+Version 1 plans retain their output/result layout. This does not
+migrate historical plans or authorize new deployments. Test with
 `composer test:package-artifact-storage`; fixtures stay below the calling
 worktree's ignored `private/package-artifact-tests/` and are not cleaned up.
 

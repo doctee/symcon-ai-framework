@@ -167,12 +167,10 @@ pilot under separate authority. Do not build another wrapper or migrate every
 historical file to make the tree look uniform. Installed producers remain
 unchanged until their own reviewed deployment gate.
 
-The two local deployment-package builders now offer this storage layout through
-explicit version 2 plans; see [their examples](../templates/artifacts/README.md#local-package-builders).
-Version 1 compatibility remains an explicit legacy-layout exception. The existing
-MediaCarousel Windows package starter has a separately opted-in extraction layout;
-see [its bounded adoption](../templates/artifacts/WINDOWS_PRODUCER_ADOPTION.md).
-Other producers and all existing installations are not adapted by this change.
+The [offline package compatibility tests](../templates/artifacts/README.md#local-package-builders)
+exercise the version 2 storage layout. Version 1 remains a legacy-layout
+exception. The [former MediaCarousel extraction example](../templates/artifacts/WINDOWS_PRODUCER_ADOPTION.md)
+records an earlier adoption only. Neither format provides a deployment route.
 
 ## Closure
 

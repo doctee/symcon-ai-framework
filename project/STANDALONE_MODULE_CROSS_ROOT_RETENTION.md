@@ -1,6 +1,11 @@
 # Standalone-Module Cross-Root Retention
 
-Status: Repository implementation and R3 Windows qualification complete;
+> **Historical record only.** The Windows deployment channel and its adapters
+> have been removed from the framework. The following status, paths and
+> procedures describe the former implementation, not instructions to install
+> or restore it. Use [the current workflow](SYMCON_CHANGE_WORKFLOW.md).
+
+Status at the time: Repository implementation and R3 Windows qualification complete;
 every operational gate remains outstanding
 
 ## Current implementation

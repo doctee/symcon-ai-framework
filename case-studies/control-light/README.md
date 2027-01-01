@@ -27,9 +27,6 @@ and does not supersede unrelated historical migration classifications.
 - `candidate/ControlLightRuntime.php` composes SAEF helpers for owned resources,
   diagnostics, bounded feedback confirmation and per-wrapper serialization.
 - `candidate/ControlLightWrapper.php` documents the intended wrapper contract.
-- `candidate/ControlLightRuntimeMirror.php` provides the ControlLight-local,
-  deterministic mirror generator and rollback-safe provisioner. It is not a
-  public SAEF helper.
 - `candidate/HueWallSwitchCore.php` and
   `candidate/HueWallSwitchRuntime.php` define the offline shared Hue input
   adapter for the dedicated CL-005/CL-012 migration cohort.
@@ -843,7 +840,6 @@ composer test:control-light-runtime
 composer test:manual-on-pulse-off
 composer test:control-light-group-runtime
 composer test:control-light-topology
-composer test:control-light-runtime-mirror
 composer test:hue-wall-core
 composer test:hue-wall-runtime
 composer test:hue-wall-topology
@@ -861,9 +857,8 @@ The group-runtime suite additionally proves one command for multiple members,
 one shared deadline, freshness-sensitive equality, bounded brightness
 tolerance, passive any-member-on projection and distinct partial, stale,
 offline, endpoint and projection failures without optimistic facade writes.
-The runtime-mirror test additionally proves deterministic reference generation,
-byte-exact payload embedding, no-op reconciliation, presentation preservation,
-ownership rejection and exact rollback.
+The old mirror generator and its test have been retired. Reports 30–33
+document that earlier approach only.
 The Hue Wall tests separately prove repeated identical physical action updates,
 bounded burst suppression, serialized facade toggles, non-optimistic failure
 handling and in-place event reconciliation without touching unidentified or

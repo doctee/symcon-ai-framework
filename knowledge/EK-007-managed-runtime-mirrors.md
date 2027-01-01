@@ -124,11 +124,10 @@ or files without an operational discoverability need do not benefit enough.
 
 ## Implemented variants and promotion gate
 
-ControlLight is the first validated implementation and uses a private reference
-index for one case-study runtime. The restricted deployment channel is the
-second implementation: it projects only the verified `helpers/` source closure
-of an activated fileset and updates it automatically after a successful
-restart.
+ControlLight used a private reference index for one case-study runtime.
+The former Windows channel projected only the verified `helpers/` source
+closure of an activated fileset. Both generators are retired; the reports
+describe design lessons, not current installation steps.
 
 The second use case confirms the shared ownership, deterministic generation,
 no-op, presentation and rollback principles. It also exposes a meaningful
@@ -154,4 +153,4 @@ object creation.
 - `knowledge/EK-005-idempotent-configuration.md`
 - `case-studies/control-light/30-runtime-mirror-reference-search-pilot.md`
 - `case-studies/control-light/31-managed-runtime-mirror-generator.md`
-- `deployments/symcon/windows/README.md`
+- `project/SYMCON_CHANGE_WORKFLOW.md`

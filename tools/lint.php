@@ -16,7 +16,7 @@ $directories = [
     'tests/mqtt-discovery-exporter',
     'tests/schemas',
     'tests/workflows',
-    'deployments/symcon/windows',
+    'tests/fixtures/media-carousel/schema-probe',
     'case-studies/mqtt-discovery-exporter/candidate',
     'case-studies/control-light/candidate',
     'case-studies/navimow/distribution',
