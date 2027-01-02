@@ -19,13 +19,13 @@
         {
             "source": "case-studies/storage-heater/distribution/StorageHeaterForecast/module.php",
             "target": "StorageHeaterForecast/module.php",
-            "sha256": "d077da4d0f83e1a1bd7eaeb9ef62782d493be3fc2c8a2969624faf9e387f9549",
-            "bytes": 30924
+            "sha256": "c25f2e1c60fcbe094bab6a50bf6e868da7f27587b9d3d4882ed832b2282aef16",
+            "bytes": 32706
         },
         {
             "source": "case-studies/storage-heater/distribution/library.json",
             "target": "library.json",
-            "sha256": "38394a3319c505b0ecfd51a65169821d029ee21835cac1efee9469d4fb77354e",
+            "sha256": "02d323ac609e46a94b4dd3fc2925811fff3523926b2bdc79ca58b7f81a374f3a",
             "bytes": 370
         },
         {
@@ -37,8 +37,8 @@
         {
             "source": "case-studies/storage-heater/distribution/libs/ChargeProfile.php",
             "target": "libs/ChargeProfile.php",
-            "sha256": "1891815c59473624e8000144a7352db326b9b0fde670111a421f12930fed68b7",
-            "bytes": 8878
+            "sha256": "cc8fc2d9edba333556ece40d9ff1f45f0537b7619bf9fa8d2a745a2521a26518",
+            "bytes": 13897
         },
         {
             "source": "case-studies/storage-heater/distribution/libs/ComparisonLifecycle.php",
@@ -103,8 +103,8 @@
         {
             "source": "case-studies/storage-heater/distribution/libs/PlanObservation.php",
             "target": "libs/PlanObservation.php",
-            "sha256": "81bca0fb03980c78f63c53b455ab7360e170e957c00fa3159948922d80ee229d",
-            "bytes": 15107
+            "sha256": "5d106e54a4abf1e79ae41a96cc060a7b18f9e65ae46b6f6117d56f6b28bebcc7",
+            "bytes": 15145
         },
         {
             "source": "case-studies/storage-heater/distribution/libs/PlanView.php",
@@ -115,8 +115,8 @@
         {
             "source": "case-studies/storage-heater/distribution/libs/ProfileComparisonObservation.php",
             "target": "libs/ProfileComparisonObservation.php",
-            "sha256": "5438b2eb18ef87356e27d2cc7541bf8cfc6b5eccda81c42dcad59077ed8131fb",
-            "bytes": 8605
+            "sha256": "9aa3db2c82d15d6d0133086cbce7d152b90e2d508aceacad5437e180a8a75814",
+            "bytes": 12833
         },
         {
             "source": "case-studies/storage-heater/distribution/libs/VisitObservation.php",
@@ -133,14 +133,14 @@
         {
             "source": "case-studies/storage-heater/distribution/libs/WarmingObservation.php",
             "target": "libs/WarmingObservation.php",
-            "sha256": "d323ed04342c23999548d33b99eed195310748681603c3b27fa0b1d187f907a3",
-            "bytes": 26556
+            "sha256": "451e4ba95f1099c166c7eeb5db42683d74642e6f9d61a6088c65728d7035d83a",
+            "bytes": 27750
         },
         {
             "source": "case-studies/storage-heater/distribution/libs/WarmingView.php",
             "target": "libs/WarmingView.php",
-            "sha256": "67d9ae8f1f90df859c993215962b6cf156a39daf9a881a16e5fb6c9bc2724269",
-            "bytes": 9227
+            "sha256": "579ce9f5c364d302b8c221b5873986776a88d2432df3b2b4b703dd639c8a8be9",
+            "bytes": 11424
         },
         {
             "source": "case-studies/storage-heater/distribution/libs/WarmingWeather.php",
@@ -185,7 +185,7 @@
             "bytes": 4358
         }
     ],
-    "filesetSha256": "eb433f779de7442748f122dda594de6f60c28d7770240402ea7964f035db4a3b",
+    "filesetSha256": "5e636e63abb1687e7de1b6805d34514853d7d70080d303898b94158057a80b34",
     "builderVersion": "1.0.0",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",

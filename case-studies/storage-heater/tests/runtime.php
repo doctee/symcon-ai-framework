@@ -19,6 +19,11 @@ const VARIABLETYPE_FLOAT = 2;
 const VARIABLE_PRESENTATION_ENUMERATION = '{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}';
 const IS_ACTIVE = 102;
 const IS_INACTIVE = 104;
+const KR_READY = 10103;
+function IPS_GetKernelRunlevel(): int
+{
+    return $GLOBALS['fakeLevel'] ?? KR_READY;
+}
 $values = [];
 $types = [];
 $now = strtotime('2026-01-14 21:46 Europe/Berlin');
@@ -43,12 +48,16 @@ function IPS_InstanceExists(int $id): bool
 function IPS_GetInstance(int $id): array
 {
     if ($id === 55) {
-        return ['ModuleInfo' => ['ModuleID' => '{FF7AF0F4-D616-4EF5-B73A-D49C56CF4C92}']];
+        return ['InstanceStatus' => $GLOBALS['istatus'] ?? IS_ACTIVE,'ModuleInfo' => ['ModuleID' => '{FF7AF0F4-D616-4EF5-B73A-D49C56CF4C92}']];
     }
     return ['ModuleInfo' => ['ModuleID' => $id === 11 ? '{43192F0B-135B-4CE7-A0A7-1475603F3060}' : '{B52FE951-7FBE-4882-B0E6-E143E5B5F31A}']];
 }
 function IPS_GetConfiguration(int $id): string
 {
+    $GLOBALS['controllerReads'][] = $id;
+    if (!empty($GLOBALS['fakeInterfaceMissing'])) {
+        throw new RuntimeException('InstanceInterface');
+    }
     return json_encode($GLOBALS['controller'] ?? [], JSON_THROW_ON_ERROR);
 }
 function IPS_ObjectExists(int $id): bool
@@ -162,6 +171,16 @@ function OMWEATHER_GetHourlyForecastJson(int $id, int $from, int $to, string $fi
 }
 class IPSModule
 {
+    private array $buffers = [];
+    protected function GetBuffer($k): string
+    {
+        return $this->buffers[$k] ?? '';
+    }
+    protected function SetBuffer($k, $v): bool
+    {
+        $this->buffers[$k] = $v;
+        return true;
+    }
     public int $InstanceID = 99;
     public array $properties = [];
     public array $attributes = [];

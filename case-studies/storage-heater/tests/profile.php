@@ -40,6 +40,30 @@ check(Forecast::encode($f['points']) === Forecast::encode($baseline), 'Baseline 
 check($f['profileComparison']['points'] !== $baseline, 'Candidate changes temperature curve');
 check(abs(end($baseline)['chargeKwh'] - end($f['profileComparison']['points'])['chargeKwh']) < 1e-8, 'Paired total energy conserved');
 check($f['issuedAt'] < $phase && $f['end'] >= $f['profileComparison']['firstWarmingNight']['end'], 'Pre-phase complete first night frozen');
+$pair = $f['coupled'] ?? null;
+check($pair !== null, 'Expected paired temperatures: ' . ($f['couplingIssue'] ?? 'missing'));
+$fanRows = FanComparison::journal($m->attributes['FanComparisonJournal'])['records'];
+$source = end($fanRows);
+check($pair['sourceHash'] === $source['forecastHash'] && $pair['sourceIssuedAt'] <= $f['issuedAt'], 'Stored prior source linked');
+check(Forecast::encode($pair['points']) === Forecast::encode(Warming::predict($f, $pair['schedule'])), 'Thermostat rerun on frozen profile');
+check(array_column($pair['points'], 'time') === array_column($baseline, 'time'), 'Identical comparison grid');
+foreach ($pair['nightKwh'] as $date => $kwh) {
+    $night = $source['forecast']['fanComparison']['nights'][$date];
+    check(abs($night['predictions']['candidate']['kwh'] - $kwh) < 1e-8, 'Only frozen candidate energy used');
+    check(abs(ChargeProfile::energy($pair['schedule'], $night['cycle']['start'] + 3600, $night['cycle']['end']) - $kwh) < 1e-8, 'Capped night budget conserved');
+}
+foreach (['WarmingComparison', 'ProfileComparison'] as $view) {
+    $html = GetValue($m->ids[$view]);
+    check(str_contains($html, 'Bevorzugt · Ventilatorenergie') && str_contains($html, 'Kontrolle') && str_contains($html, '#a16ac8'), 'Visible pair in ' . $view);
+}
+$altered = $r;
+$altered['forecast']['coupled']['points'][1]['gallery'] += .1;
+try {
+    ChargeProfile::journal(Forecast::encode(['schema' => 1, 'discarded' => 0, 'records' => [$altered]]));
+    check(false, 'Tampered coupled curve must fail');
+} catch (RuntimeException $e) {
+    check(str_contains($e->getMessage(), 'hash'), 'Paired curve covered by hash');
+}
 $beforeEnergy = $m->attributes['Journal'];
 $beforeFan = $m->attributes['FanComparisonJournal'];
 $m->Create();
@@ -70,6 +94,10 @@ check($measured['forecast'] === $f && $measured['settledAt'] === $now, 'Disabled
 check($measured['diagnosticProfileMetrics']['gallery']['reference']['n'] > 0, 'Replaced profile retains measured diagnostic scores');
 check($measured['profileMetrics']['gallery']['reference']['n'] === 0 && !$measured['evaluation']['eligible'], 'Replaced profile excluded from regular scores');
 check($measured['profileMetrics']['gallery']['reference']['n'] === $measured['profileMetrics']['gallery']['profile']['n'], 'Same actual points scored for both models');
+$phaseScores = $measured['diagnosticProfileMetrics']['gallery']['phase'];
+check($phaseScores['reference']['n'] > 0 && $phaseScores['coupled']['n'] === $phaseScores['reference']['n'], 'Both variants use identical phase measurements');
+check($phaseScores['coupled']['expected'] < count($baseline) - 1, 'Exclude points before phase');
+check($measured['profileMetrics']['gallery']['phase']['coupled']['n'] === 0, 'Exclude replaced pair');
 $bad = $measured;
 $bad['forecast']['profileComparison']['points'][1]['gallery'] += .1;
 try {
@@ -116,8 +144,27 @@ foreach (['2026-02-06 06:59:59', '2026-02-06 07:00', '2026-03-29 03:00', '2026-1
     $prepare($w['earliest'], $phase, $w['cycle']['end'] + 3600);
     $resetProfile();
     $m->RefreshPlan();
+    $issued = $profileRecords()[0]['forecast'] ?? [];
+    if ($start === '2026-02-06 07:00') {
+        check(isset($issued['coupled']), 'Full single-state night paired');
+    } else {
+        check(isset($issued['couplingIssue']) && !isset($issued['coupled']), 'Mixed charge state retains original control');
+    }
     check(count($profileRecords()) === 1, 'Profile first-night boundary: ' . $start . GetValue($m->ids['ProfileComparisonStatus']));
 }
+$prepare($ts('2026-10-22 12:00'), $ts('2026-10-22 16:00'), $arrival);
+$fanConfig = $m->properties['FanComparisonModelJSON'];
+$m->properties['FanComparisonModelJSON'] = '{}';
+$resetProfile();
+$m->RefreshPlan();
+$fallback = $profileRecords()[0]['forecast'];
+check(isset($fallback['couplingIssue']) && !isset($fallback['coupled']), 'No fan source keeps baseline');
+check(!str_contains(GetValue($m->ids['WarmingComparison']), 'Bevorzugt ·'), 'Missing source does not label old forecasts preferred');
+$m->properties['FanComparisonModelJSON'] = $fanConfig;
+$now += 60;
+$m->RefreshPlan();
+check(count($profileRecords()) === 2 && isset($profileRecords()[1]['forecast']['coupled']), 'New pair when source recovers before deadline');
+check($profileRecords()[0]['forecast'] === $fallback, 'Recovery preserves old control');
 $prepare($ts('2026-10-22 22:00'), $ts('2026-10-22 23:45'), $arrival);
 $resetProfile();
 $m->RefreshPlan();
