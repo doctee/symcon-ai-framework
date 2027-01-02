@@ -112,7 +112,7 @@ trait PlanObservation
     public function RefreshPlan(): void
     {
         $this->SetTimerInterval('PlanRefresh', 0);
-        if (!$this->ReadPropertyBoolean('Enabled')) {
+        if (!$this->ReadPropertyBoolean('Enabled') || $this->GetBuffer('Startup') !== '') {
             return;
         }
         $lock = 'StorageHeaterForecast.' . $this->InstanceID;

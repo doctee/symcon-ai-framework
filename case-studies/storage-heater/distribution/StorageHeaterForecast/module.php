@@ -37,6 +37,8 @@ use SAEF\StorageHeater\HeatingPlan;
  * Native SDK methods below supplement this case study's incomplete analysis stubs.
  * https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/module/getmessagelist/
  *
+ * @method string GetBuffer(string $name)
+ * @method bool SetBuffer(string $name, string $data)
  * @method array<int, list<int>> GetMessageList()
  * @method bool UnregisterMessage(int $senderId, int $messageId)
  */
@@ -105,6 +107,7 @@ class StorageHeaterForecast extends IPSModule
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
+        $this->SetBuffer('Startup', '');
         $this->SetTimerInterval('Observe', 0);
         $this->stopPlan();
         $this->SetValue('ForecastValid', false);
@@ -120,22 +123,50 @@ class StorageHeaterForecast extends IPSModule
             $this->profileComparisonDisplay([], 'Beobachtung deaktiviert');
             return;
         }
+        $this->startObservation(0);
+    }
+
+    private function startObservation(int $attempt): void
+    {
+        $this->SetTimerInterval('Observe', 0);
         try {
+            $ready = IPS_GetKernelRunlevel() === KR_READY;
+            $snapshot = null;
+            if ($ready && Forecast::decode($this->ReadPropertyString('WarmingModelJSON')) !== []) {
+                $id = Forecast::decode($this->ReadPropertyString('WarmingOptionsJSON'))['regulator'] ?? null;
+                if (!is_int($id) || $id <= 0) {
+                    throw new RuntimeException('Invalid Heating Control source.');
+                }
+                $snapshot = $this->regulatorSnapshot($id);
+                $ready = $snapshot !== null;
+            }
+            if (!$ready) {
+                if ($attempt >= 12) {
+                    throw new RuntimeException('Start abgebrochen: Kernel oder Heizungsregler nicht bereit.');
+                }
+                $this->SetBuffer('Startup', (string) ($attempt + 1));
+                $this->SetStatus(IS_INACTIVE);
+                $this->SetValue('StatusText', 'Warte auf Kernel und Heizungsregler');
+                $this->SetTimerInterval('Observe', 5000);
+                return;
+            }
             $config = $this->configuration();
             foreach ($config['bindings'] as $id) {
                 $this->RegisterReference($id);
             }
             SAEF_UpdateRegistryEntry($this->GetIDForIdent('Registry'), 'configurationHash', $config['hash']);
-            SAEF_UpdateRegistryEntry($this->GetIDForIdent('Registry'), 'version', '0.14.0');
+            SAEF_UpdateRegistryEntry($this->GetIDForIdent('Registry'), 'version', '0.14.1');
             $this->configureCooling($config);
             $this->configurePlan($config);
-            $this->configureWarming($config);
+            $this->configureWarming($config, $snapshot);
             $this->configureFanComparison($config);
             $this->configureProfileComparison($config);
             $this->SetTimerInterval('Observe', 5 * 60 * 1000);
+            $this->SetBuffer('Startup', '');
             $this->SetStatus(IS_ACTIVE);
             $this->SetValue('StatusText', 'Bereit – Prognose täglich zwischen 21:45 und 22:00 Uhr');
         } catch (Throwable $error) {
+            $this->SetBuffer('Startup', 'failed');
             $this->reportError($error);
         }
     }
@@ -151,6 +182,13 @@ class StorageHeaterForecast extends IPSModule
             return;
         }
         try {
+            $pending = $this->GetBuffer('Startup');
+            if ($pending !== '') {
+                if ($pending !== 'failed') {
+                    $this->startObservation((int) $pending);
+                }
+                return;
+            }
             $config = $this->configuration();
             $now = $this->now();
             $this->observeCooling($config, $now);

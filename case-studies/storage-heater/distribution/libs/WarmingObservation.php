@@ -10,6 +10,31 @@ use Throwable;
 /** Read-only inputs, immutable prospective curves and separate measured outcomes. */
 trait WarmingObservation
 {
+    private function regulatorSnapshot(int $id): ?array
+    {
+        if (IPS_GetKernelRunlevel() !== KR_READY) {
+            return null;
+        }
+        $instance = $id > 0 && IPS_InstanceExists($id) ? IPS_GetInstance($id) : [];
+        if (($instance['ModuleInfo']['ModuleID'] ?? null) !== '{FF7AF0F4-D616-4EF5-B73A-D49C56CF4C92}') {
+            throw new RuntimeException('Invalid Heating Control source.');
+        }
+        if (($instance['InstanceStatus'] ?? null) !== IS_ACTIVE) {
+            return null;
+        }
+        try {
+            $json = IPS_GetConfiguration($id);
+        } catch (Throwable $unavailable) {
+            return null;
+        }
+        return self::decodeControllerResponse($json);
+    }
+
+    private static function decodeControllerResponse(mixed $json): ?array
+    {
+        return is_string($json) && $json !== '' ? Forecast::decode($json) : null;
+    }
+
     private function createWarming(): void
     {
         $this->RegisterPropertyString('WarmingModelJSON', '{}');
@@ -24,7 +49,7 @@ trait WarmingObservation
         return Forecast::encode(Warming::journal($this->ReadAttributeString('WarmingJournal')));
     }
 
-    private function warmingConfiguration(array $config): ?array
+    private function warmingConfiguration(array $config, ?array $snapshot = null): ?array
     {
         $model = Forecast::decode($this->ReadPropertyString('WarmingModelJSON'));
         if ($model === []) {
@@ -43,7 +68,7 @@ trait WarmingObservation
         ) {
             throw new RuntimeException('Invalid Heating Control source.');
         }
-        $controller = Forecast::decode(IPS_GetConfiguration($id));
+        $controller = $snapshot ?? $this->regulatorSnapshot($id) ?? throw new RuntimeException('Regler nicht bereit.');
         if (
             ($controller['Type'] ?? null) !== 0 || ($controller['Mode'] ?? null) !== 0
             || ($controller['SourceID'] ?? null) !== $c['bindings']['gallery']
@@ -74,7 +99,7 @@ trait WarmingObservation
     }
 
     /** Optional window inputs; existing thermostat contacts remain the authoritative OR group. */
-    private function windowConfiguration(): ?array
+    private function windowConfiguration(?array $snapshot = null): ?array
     {
         $o = Forecast::decode($this->ReadPropertyString('WarmingOptionsJSON'));
         if (!isset($o['windowRaw']) && !isset($o['windowContact'])) {
@@ -96,7 +121,7 @@ trait WarmingObservation
         ) {
             throw new RuntimeException('Invalid window thermostat source.');
         }
-        $controller = Forecast::decode(IPS_GetConfiguration($id));
+        $controller = $snapshot ?? $this->regulatorSnapshot($id) ?? throw new RuntimeException('Regler nicht bereit.');
         $contacts = Forecast::decode($controller['SetBackVariables'] ?? '[]');
         if (!array_is_list($contacts) || count($contacts) < 1 || count($contacts) > 16) {
             throw new RuntimeException('Expected bounded thermostat setback contacts.');
@@ -150,13 +175,13 @@ trait WarmingObservation
             'assumption' => 'current_contacts_held_until_horizon', 'heatLoss' => 'not_calibrated'];
     }
 
-    private function configureWarming(array $config): void
+    private function configureWarming(array $config, ?array $snapshot): void
     {
         try {
-            $c = $this->warmingConfiguration($config);
+            $c = $this->warmingConfiguration($config, $snapshot);
             if ($c !== null) {
                 $this->RegisterReference($c['options']['regulator']);
-                $window = $this->windowConfiguration();
+                $window = $this->windowConfiguration($snapshot);
                 if ($window !== null) {
                     foreach (array_unique(array_merge([$window['raw']], array_column($window['contacts'], 'VariableID'))) as $id) {
                         $this->RegisterReference($id);

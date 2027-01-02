@@ -15,8 +15,8 @@
     "pullRequest": {
       "repository": "doctee/saef-storage-heater",
       "base": "main",
-      "title": "feat: prefer fan energy with charge profiles for planned warming",
-      "body": "Pair the preferred temperature curve with the existing control before warming starts. Keep the daily forecast and all heating controls unchanged.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
+      "title": "fix: wait for Heating Control before starting forecast observation",
+      "body": "Bound startup retries and register the complete set of window and regulator references before observing plans. Preserve forecast methods and journal history.\n\nFileset SHA-256: `{filesetSha256}`\nPublication SHA-256: `{publicationSha256}`",
       "integrationConfirmation": "merge-doctee-saef-storage-heater-pr"
     }
   },

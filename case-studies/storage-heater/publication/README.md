@@ -322,3 +322,11 @@ Fristablauf ist ausgeschlossen. Die separate reine Profilvariante bleibt erhalte
 `profileMetrics` enthält je Raum auch den Vergleich `phase` ab Aufwärmstart.
 Abgebrochene, ersetzte und ungeklärte Pläne zählen nur zur Diagnose.
 Abendprognose, Spontanbesuche und Heizungsregelung bleiben unverändert.
+
+## Version 0.14.1
+
+Delay observation setup until the kernel and any configured Heating Control
+interface are ready. The observation timer retries at five-second intervals
+up to twelve times. An invalid controller or exhausted retries leave a visible
+error. Once ready, the module registers the controller and window sources
+before resuming normal plan refresh. Startup never backdates forecasts.
